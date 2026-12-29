@@ -5,8 +5,10 @@
 **Descargar la última versión:**
 [Android](https://github.com/pparce/pirecord-releases/releases/latest/download/pirecord.apk) ·
 [macOS](https://github.com/pparce/pirecord-releases/releases/latest/download/pirecord-macos.dmg) ·
-[Linux (x64, de prueba)](https://github.com/pparce/pirecord/releases/download/v1.0.0-b4101/pirecord-linux-x64.tar.gz) ·
-[todas las versiones](https://github.com/pparce/pirecord-releases/releases)
+[Linux (x64, de prueba)](https://github.com/pparce/pirecord/releases/download/v1.0.0-b4101/pirecord-linux-x64.tar.gz)
+
+Todas las versiones: [Android y macOS](https://github.com/pparce/pirecord-releases/releases) ·
+[Linux](https://github.com/pparce/pirecord/releases)
 
 Windows: todavía sin instalador publicado.
 
