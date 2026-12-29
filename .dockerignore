@@ -1,0 +1,10 @@
+build/
+.dart_tool/
+relay/.dart_tool/
+android/
+ios/
+macos/
+windows/
+linux/
+test/
+**/.DS_Store

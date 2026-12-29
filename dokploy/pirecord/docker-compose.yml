@@ -1,0 +1,20 @@
+# Pirecord: servidor de reenvío ciego (solo ve bytes cifrados de extremo a extremo),
+# copia de seguridad cifrada y la app web. Tras desplegar, abre https://<dominio>/connetti
+# para conectar el móvil con un QR.
+services:
+  pirecord:
+    image: ghcr.io/pparce/pirecord-server:latest
+    restart: unless-stopped
+    expose:
+      - 8080
+    environment:
+      # Con él, el servidor es solo con invitación; quien lo escribe en /connetti
+      # (y lee el QR con el móvil) queda como administrador.
+      - ADMIN_CODE=${ADMIN_CODE}
+      # Opcional: https://<dominio>, si el QR no saca bien la dirección del proxy.
+      - PUBLIC_URL=${PUBLIC_URL}
+    volumes:
+      - pirecord-data:/data
+
+volumes:
+  pirecord-data:

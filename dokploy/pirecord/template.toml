@@ -1,0 +1,16 @@
+[variables]
+main_domain = "${domain}"
+admin_code = "${password:32}"
+
+[config]
+mounts = []
+
+[[config.domains]]
+serviceName = "pirecord"
+port = 8_080
+host = "${main_domain}"
+
+[config.env]
+ADMIN_CODE = "${admin_code}"
+# Vacío: la dirección del QR sale de las cabeceras de Traefik (http o https según el dominio).
+PUBLIC_URL = ""

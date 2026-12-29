@@ -1,0 +1,11 @@
+# Shorebird (parches de código sobre la marcha). Viaja dentro de la app como asset
+# (ver `assets:` en pubspec.yaml): es lo que el motor de parches necesita para saber a
+# qué app pedirlos. No lleva nada secreto. Lo creó `shorebird init`.
+#
+# `shorebird release android` publica el APK y `shorebird patch android` el código Dart
+# nuevo sobre él. Ver «Actualizaciones (Shorebird)» en el README.
+app_id: 3544a8b8-f8e7-4d58-8724-cbe5a6e30b66
+
+# El motor no baja nada solo al arrancar: lo hace la app (lib/updates/), que además
+# vuelve a mirar al reanudar y avisa cuando el parche está listo.
+auto_update: false

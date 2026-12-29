@@ -1,0 +1,11 @@
+name: ai_eval
+description: Evaluación del modelo local de pnote con frases reales (Dart puro, sin Flutter).
+publish_to: none
+environment:
+  sdk: ^3.10.7
+dependencies:
+  llamadart: ^0.27.1
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]

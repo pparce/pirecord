@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad de Android (Google Drive), hasta Android 11: solo las
+     copias cifradas de pnote. El almacén no: su clave está en el Keystore y no
+     viaja, así que en otro teléfono no se podría abrir. -->
+<full-backup-content>
+    <include domain="file" path="backups/"/>
+</full-backup-content>

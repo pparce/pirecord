@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Instala o actualiza Pirecord en Linux para el usuario actual (pensado para
+# Omarchy / Arch; en otras distros instala tú las dependencias).
+#
+#   tool/instalar-linux.sh                         # descarga la última versión
+#   tool/instalar-linux.sh ~/Downloads/pirecord-linux-x64.tar.gz
+#
+# La app va a ~/.local/share/pirecord y aparece en el lanzador (Super+Espacio en
+# Omarchy). Las notas viven aparte, en ~/.local/share/app.pnote.pnote: actualizar
+# o reinstalar con este script no las toca.
+set -euo pipefail
+
+REPO=pparce/pirecord-releases
+FILE=pirecord-linux-x64.tar.gz
+DEST="$HOME/.local/share/pirecord"
+APP_ID=app.pnote.pnote
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# 1. El paquete: el que se pase, o el de la última release.
+if [ -n "${1:-}" ]; then
+  cp "$1" "$tmp/$FILE"
+else
+  echo "Descargando la última versión…"
+  curl -fL --progress-bar -o "$tmp/$FILE" \
+    "https://github.com/$REPO/releases/latest/download/$FILE"
+fi
+
+# 2. Lo que necesita del sistema (en Omarchy casi todo ya está).
+if command -v pacman >/dev/null; then
+  deps=(gtk3 json-glib libsecret gnome-keyring gstreamer gst-plugins-base
+        gst-plugins-good gcc-libs zlib vulkan-icd-loader ffmpeg xdg-utils)
+  missing=$(pacman -T "${deps[@]}" || true)
+  if [ -n "$missing" ]; then
+    echo "Instalando dependencias: $missing"
+    # shellcheck disable=SC2086
+    sudo pacman -S --needed --noconfirm $missing
+  fi
+fi
+
+# 3. La app, sustituyendo la anterior (cerrada antes).
+pkill -x pirecord 2>/dev/null && sleep 1 || true
+rm -rf "$DEST.new"
+mkdir -p "$DEST.new"
+tar -xzf "$tmp/$FILE" -C "$DEST.new" --strip-components=1
+rm -rf "$DEST"
+mv "$DEST.new" "$DEST"
+
+# 4. Lanzador, icono y comando «pirecord».
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons"
+ln -sf "$DEST/pirecord" "$HOME/.local/bin/pirecord"
+cp "$DEST/data/flutter_assets/assets/icon/splash.png" "$HOME/.local/share/icons/$APP_ID.png"
+cat > "$HOME/.local/share/applications/$APP_ID.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Pirecord
+Comment=Note, liste e promemoria
+Exec=$DEST/pirecord
+Icon=$HOME/.local/share/icons/$APP_ID.png
+Terminal=false
+Categories=Office;Utility;
+StartupWMClass=$APP_ID
+EOF
+update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+
+echo "Listo: búscalo como «Pirecord» en el lanzador, o ejecuta «pirecord»."

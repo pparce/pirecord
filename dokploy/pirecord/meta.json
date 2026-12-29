@@ -1,0 +1,11 @@
+{
+  "id": "pirecord",
+  "name": "Pirecord",
+  "version": "latest",
+  "description": "Servidor de reenvío ciego para Pirecord, app de notas local-first: sincroniza tus dispositivos fuera de casa y guarda una copia cifrada. Solo ve datos cifrados de extremo a extremo. Conecta el móvil con un QR en /connetti.",
+  "logo": "pirecord.svg",
+  "links": {
+    "github": "https://github.com/pparce/pirecord"
+  },
+  "tags": ["notes", "sync", "self-hosted", "e2ee"]
+}

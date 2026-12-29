@@ -1,0 +1,150 @@
+# Parche de código (Shorebird) en cada push a main: manda el código Dart nuevo a los
+# móviles y a los ordenadores (Windows, macOS) que tienen la última release publicada
+# (release.yml), sin descargar nada. Cada plataforma va en su trabajo: si una falla, las
+# demás se publican igual. La app
+# lo baja sola y avisa con «Aggiornamento pronto» (lib/updates/).
+#
+# Un parche solo lleva código Dart. Si el push toca algo nativo (Android/Gradle, el
+# runner de Windows o macOS, plugins, permisos, la versión de Flutter), Shorebird lo detecta y este flujo falla a
+# propósito: entonces toca una release completa (Actions › Release › Run workflow).
+# Los assets tampoco viajan en un parche: la versión web que sirve el móvil en la red
+# local se queda en la de la release (de ahí --allow-asset-diffs).
+#
+# Necesita el secreto SHOREBIRD_TOKEN (`shorebird tokens create`). También a mano, para
+# elegir la vía o la versión: Actions › Patch › Run workflow.
+name: Patch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/patch.yml'
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Vía en la que se publica (la app mira la estable)'
+        type: choice
+        default: stable
+        options: [stable, beta, staging]
+      release_version:
+        description: 'Versión a parchear: latest o una concreta (1.0.0+3012)'
+        type: string
+        default: latest
+
+concurrency:
+  group: patch
+  cancel-in-progress: false
+
+jobs:
+  # Android y macOS se publican desde el Mac (tool/publicar.sh): sus releases se
+  # compilan ahí y un parche solo vale para una release compilada en la misma
+  # máquina. Aquí, solo a mano (Run workflow), para releases hechas en CI.
+  patch:
+    name: Parche Android
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      # La misma clave que la release: el parche se compara con ese APK.
+      - name: Clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [ -z "$KEYSTORE_BASE64" ] && exit 0
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Publicar el parche
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          set -o pipefail
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::warning::Falta el secreto SHOREBIRD_TOKEN (shorebird tokens create): no se publica parche."
+            exit 0
+          fi
+          # Compilado igual que la release (solo arm64).
+          shorebird patch android \
+            --release-version "${{ inputs.release_version || 'latest' }}" \
+            --track "${{ inputs.track || 'stable' }}" \
+            --allow-asset-diffs \
+            -- --target-platform=android-arm64 2>&1 | tee patch.log
+
+      - name: Resumen del error
+        if: failure()
+        run: |
+          if grep -qi "native" patch.log 2>/dev/null; then
+            echo "::error title=Parche::Este cambio toca código nativo y no cabe en un parche: lanza una release completa (Actions › Release › Run workflow)."
+          fi
+          grep -iE "error|failed|exception|what went wrong" patch.log 2>/dev/null | tail -n 25 | while IFS= read -r l; do
+            echo "::error title=patch.log::${l:0:900}"
+          done
+
+  desktop:
+    name: Parche ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS se parchea desde el Mac (ver arriba); Windows no se puede compilar ahí.
+        include:
+          - platform: windows
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Publicar el parche
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          set -o pipefail
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::warning::Falta el secreto SHOREBIRD_TOKEN (shorebird tokens create): no se publica parche."
+            exit 0
+          fi
+          # Compilado igual que la release (release.yml).
+          shorebird patch ${{ matrix.platform }} \
+            --release-version "${{ inputs.release_version || 'latest' }}" \
+            --track "${{ inputs.track || 'stable' }}" \
+            --allow-asset-diffs 2>&1 | tee patch.log
+
+      - name: Resumen del error
+        if: failure()
+        run: |
+          if grep -qi "native" patch.log 2>/dev/null; then
+            echo "::error title=Parche ${{ matrix.platform }}::Este cambio toca código nativo y no cabe en un parche: lanza una release completa (Actions › Release › Run workflow)."
+          fi
+          grep -iE "error|failed|exception" patch.log 2>/dev/null | tail -n 25 | while IFS= read -r l; do
+            echo "::error title=patch.log::${l:0:900}"
+          done

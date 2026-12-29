@@ -1,0 +1,2 @@
+# Los scripts van en bash también en Windows (Git Bash).
+*.sh text eol=lf

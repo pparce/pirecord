@@ -1,0 +1,14 @@
+name: pnote_relay
+description: Reenvío ciego para pnote. Solo ve bytes cifrados de extremo a extremo.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  crypto: ^3.0.6
+  qr: ^3.0.2
+
+dev_dependencies:
+  test: ^1.25.0

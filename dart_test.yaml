@@ -1,0 +1,5 @@
+tags:
+  # Capturas de pantalla para revisar a mano contra el diseño, no comprobaciones:
+  #   flutter test test/screens --run-skipped --update-goldens
+  screens:
+    skip: "capturas manuales (ver dart_test.yaml)"
