@@ -44,6 +44,10 @@ on:
         description: Compilar también macOS. Sin marcar, el DMG se añade a mano (la release de macOS se hace en el Mac con tool/publicar.sh).
         type: boolean
         default: true
+      windows:
+        description: Compilar también Windows (pide SHOREBIRD_TOKEN).
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -204,6 +208,7 @@ jobs:
 
   windows:
     name: Windows
+    if: ${{ inputs.windows }}
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -304,7 +309,7 @@ jobs:
           build=$((BUILD_OFFSET + ${{ github.run_number }}))
           missing=""
           for r in "macOS:${{ needs.macos.result }}" "Windows:${{ needs.windows.result }}" "Linux:${{ needs.linux.result }}"; do
-            [ "${r#*:}" = success ] || missing="$missing ${r%%:*}"
+            [ "${r#*:}" = success ] || [ "${r#*:}" = skipped ] || missing="$missing ${r%%:*}"
           done
           notes="Compilado desde ${{ github.sha }}."
           [ -n "$missing" ] && notes="$notes Sin:$missing (falló la compilación)."
