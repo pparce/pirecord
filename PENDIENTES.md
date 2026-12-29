@@ -25,7 +25,9 @@ los resultados de las pruebas y espera el visto bueno.
   desde un equipo que tenga la clave de firma.
 - Los instaladores van a <https://github.com/pparce/pirecord-releases> (público, sin código).
   La app mira ahí si hay versión nueva. Cómo funciona: README › «Versiones completas».
-- Hasta que se publiquen, los enlaces de Linux y Windows del README dan error 404.
+- Hasta que se publiquen, el README enlaza Linux a la compilación de prueba 4101 y no enlaza
+  Windows. Al publicar cada uno, poner su enlace de `pirecord-releases/releases/latest/download/`
+  (y, con Linux, quitar `PRUEBA` de `tool/instalar-linux.sh`).
 
 ## Reglas de los números
 

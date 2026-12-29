@@ -12,6 +12,8 @@ set -euo pipefail
 
 REPO=pparce/pirecord-releases
 FILE=pirecord-linux-x64.tar.gz
+# Mientras Linux no esté en $REPO, se usa esta compilación de prueba.
+PRUEBA="https://github.com/pparce/pirecord/releases/download/v1.0.0-b4101/$FILE"
 DEST="$HOME/.local/share/pirecord"
 APP_ID=app.pnote.pnote
 
@@ -23,8 +25,10 @@ if [ -n "${1:-}" ]; then
   cp "$1" "$tmp/$FILE"
 else
   echo "Descargando la última versión…"
-  curl -fL --progress-bar -o "$tmp/$FILE" \
-    "https://github.com/$REPO/releases/latest/download/$FILE"
+  url="https://github.com/$REPO/releases/latest/download/$FILE"
+  code=$(curl -sIL -o /dev/null -w '%{http_code}' "$url" || true)
+  if [ "$code" = 404 ]; then url=$PRUEBA; fi
+  curl -fL --progress-bar -o "$tmp/$FILE" "$url"
 fi
 
 # 2. Lo que necesita del sistema (en Omarchy casi todo ya está).
