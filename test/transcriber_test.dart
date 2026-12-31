@@ -4,6 +4,13 @@ import 'package:pnote/data/store.dart';
 import 'package:pnote/voice/transcriber.dart';
 
 void main() {
+  test('TinyASR por defecto, sin quitarle Whisper a quien ya lo tiene', () {
+    expect(initialModel(null, hasWhisperBase: false).id, tinyAsrId);
+    expect(initialModel(null, hasWhisperBase: true).id, 'base');
+    expect(initialModel('small', hasWhisperBase: false).id, 'small');
+    expect(initialModel('otro', hasWhisperBase: false).id, tinyAsrId);
+  });
+
   test('sin las marcas de Whisper ni espacios de más', () {
     expect(
       cleanTranscript(

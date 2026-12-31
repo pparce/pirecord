@@ -65,7 +65,7 @@ class AppState extends ChangeNotifier {
   /// Los avisos de las notas: programados en el sistema y dentro de la app.
   final reminders = ReminderService();
 
-  /// Transcripción de audios con Whisper (modelo por dispositivo).
+  /// Transcripción de audios con TinyASR o Whisper (modelo por dispositivo).
   final transcriber = Transcriber();
   final mcp = McpController(available: !kIsWeb && !isHub);
 

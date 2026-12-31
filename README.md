@@ -326,22 +326,45 @@ Pestaña propia en la barra (Home · Calendario · **Diario** · menú). Una pá
   peor día. Con la IA local lista, **Riassumi con l'IA** escribe un resumen de esas páginas
   en el dispositivo (se copia o se guarda como nota).
 - Debajo, los días en **orden cronológico**, del más reciente, agrupados por mes.
-- Los audios se **transcriben con Whisper** (abajo): con el modelo ya bajado, el audio del
+- Los audios se **transcriben en el dispositivo** (abajo): con el modelo ya bajado, el audio del
   diario se transcribe solo y el texto entra en la página (y en el resumen).
 
-## Transcripción de audios (Whisper)
+## Transcripción de audios (TinyASR y Whisper)
 
-[whisper.cpp](https://github.com/ggml-org/whisper.cpp) en el dispositivo, vía
+Dos motores, los dos en el dispositivo, sin red ni cuenta; en la web no hay ninguno.
+
+**[TinyASR](https://github.com/dkaraush/tinyasr)** (Telegram, Apache 2.0) es el de por defecto:
+39 MB, con italiano, español e inglés. Va en `packages/tinyasr` (Rust, por FFI) y
+`lib/voice/tinyasr_engine_io.dart`.
+
+- **Hace falta [rustup](https://rustup.rs) para compilar la app y para `flutter test`**: el hook
+  del paquete compila la librería. La versión de Rust está fijada y rustup la baja sola.
+- Los modelos se bajan de Hugging Face, de una revisión fija y comprobados con SHA-256.
+- Una sola lengua por audio: con «Automatica» se detecta en el primer minuto con voz.
+- El binario sale idéntico desde cualquier carpeta; sin eso, Shorebird no dejaría publicar parches.
+- Quien ya tenía Whisper Base lo conserva hasta que elija otro.
+
+Errores por cada 100 palabras, medidos en un Mac M5 con 227 grabaciones de FLEURS (125 en español
+y 102 en italiano; con ruido, 60 de cada una con ruido rosa a 10 dB; largo, todas seguidas, unos
+26 minutos):
+
+| | TinyASR es / it | Whisper Base es / it |
+|---|---|---|
+| Limpio | 5,3 / 5,2 | 12,2 / 19,2 |
+| Con ruido | 7,2 / 6,7 | 19,2 / 22,4 |
+| Audio largo | 5,4 / 5,3 | 19,2 / 26,6 |
+
+**Whisper** queda como opción: [whisper.cpp](https://github.com/ggml-org/whisper.cpp) en el dispositivo, vía
 [`whisper_ggml`](https://pub.dev/packages/whisper_ggml) (`lib/voice/whisper_engine_io.dart`;
-en la web no hay: `whisper_engine_stub.dart`). Sin red ni cuenta.
+en la web, `whisper_engine_stub.dart`).
 
 - Debajo de cada audio, **Trascrivi**: el texto va en un bloque nuevo justo después del
   audio, que queda marcado (`transcribed`). Así se busca, sale en la tarjeta y entra en el
   resumen del diario. Sin las marcas de Whisper (`[BLANK_AUDIO]`, `(musica)`).
 - **El modelo no va dentro de la app**: la primera vez se pregunta si bajarlo (Hugging
   Face, comprobado con SHA-256) y se guarda en la carpeta de la app. Impostazioni ›
-  *Trascrizione (Whisper)*: Tiny (78 MB, el más rápido), **Base** (148 MB, por defecto) o
-  Small (488 MB, el más preciso), y la lengua (automática, italiano, español, inglés). Es
+  *Trascrizione*: TinyASR (39 MB, por defecto) o Whisper Tiny (78 MB), Base (148 MB) o
+  Small (488 MB), y la lengua (automática, italiano, español, inglés). Es
   de cada dispositivo, como la IA local.
 - Con el modelo listo, **lo que se graba se transcribe solo** (en la nota, en el diario y
   el «Audio» del «+»).
@@ -508,6 +531,8 @@ propagan.
 - `test/crdt_test.dart` y `test/intent_test.dart`: reloj, fusión, orden, widgets y órdenes de voz.
 - `test/inbox_test.dart`: bandeja de avisos (lo que salió con la app cerrada, leer, borrar, campanita).
 - `test/projects_test.dart`: avance, lo vinculado, fecha límite en el calendario.
+- `test/tinyasr_test.dart`: la librería de TinyASR; con `--dart-define=TINYASR=/carpeta`, también
+  con el modelo y audio de verdad.
 - `test/transcriber_test.dart`: limpieza del texto de Whisper y dónde va lo transcrito.
 - `test/recurring_test.dart`: avisos que se repiten (y lo que se programa en el sistema),
   series de los hábitos y resúmenes del diario.

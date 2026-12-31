@@ -8,38 +8,62 @@ import '../data/notes.dart';
 import '../data/record.dart';
 import '../data/store.dart';
 import '../ui/audio_files.dart';
+import 'tinyasr_engine.dart';
 import 'whisper_engine.dart';
 
-/// Un modelo de Whisper que se puede elegir.
-typedef WhisperOption = ({String id, String name, int megabytes, String note});
+/// Un modelo de transcripción que se puede elegir.
+typedef SpeechOption = ({String id, String name, int megabytes, String note});
 
-const whisperModels = <WhisperOption>[
-  (id: 'tiny', name: 'Whisper Tiny', megabytes: 78, note: 'Il più veloce'),
+/// El de TinyASR; los demás son de Whisper.
+const tinyAsrId = 'tinyasr';
+
+/// El primero es el de por defecto.
+const speechModels = <SpeechOption>[
   (
-    id: 'base',
-    name: 'Whisper Base',
-    megabytes: 148,
-    note: 'Consigliato: buon equilibrio',
+    id: tinyAsrId,
+    name: 'TinyASR',
+    megabytes: 39,
+    note: 'Consigliato: preciso e leggero',
   ),
+  (
+    id: 'tiny',
+    name: 'Whisper Tiny',
+    megabytes: 78,
+    note: 'Il più leggero di Whisper',
+  ),
+  (id: 'base', name: 'Whisper Base', megabytes: 148, note: 'Buon equilibrio'),
   (
     id: 'small',
     name: 'Whisper Small',
     megabytes: 488,
-    note: 'Il più preciso, più lento',
+    note: 'Il più preciso di Whisper, più lento',
   ),
 ];
 
-/// Lenguas de la transcripción («auto»: la detecta Whisper).
-const whisperLanguages = [
+/// Lenguas de la transcripción («auto»: la detecta el modelo).
+const speechLanguages = [
   ('auto', 'Automatica'),
   ('it', 'Italiano'),
   ('es', 'Español'),
   ('en', 'English'),
 ];
 
-enum WhisperStatus { missing, downloading, ready, error }
+/// El modelo con el que se arranca: el elegido; si nunca se eligió, el de por defecto,
+/// salvo que ya se hubiera bajado Whisper Base (el de antes), que se conserva.
+SpeechOption initialModel(String? saved, {required bool hasWhisperBase}) {
+  final id = saved ?? (hasWhisperBase ? 'base' : tinyAsrId);
+  return speechModels.firstWhere(
+    (m) => m.id == id,
+    orElse: () => speechModels.first,
+  );
+}
 
-/// La transcripción de audios con Whisper, en el dispositivo y sin red (solo
+Future<bool> _has(String id) =>
+    id == tinyAsrId ? tinyHasModel() : whisperHasModel(id);
+
+enum SpeechStatus { missing, downloading, ready, error }
+
+/// La transcripción de audios (TinyASR o Whisper), en el dispositivo y sin red (solo
 /// para bajar el modelo, una vez). El modelo y la lengua son de cada
 /// dispositivo (shared_preferences), como el de la IA local.
 ///
@@ -52,21 +76,21 @@ class Transcriber extends ChangeNotifier {
 
   bool get supported => whisperSupported;
 
-  WhisperOption model = whisperModels[1];
+  SpeechOption model = speechModels.first;
   String lang = 'auto';
-  WhisperStatus status = WhisperStatus.missing;
+  SpeechStatus status = SpeechStatus.missing;
   String? error;
 
   /// Descarga en curso: lo bajado, en bytes.
   int received = 0;
-  double? get fraction => status == WhisperStatus.downloading
+  double? get fraction => status == SpeechStatus.downloading
       ? (received / (model.megabytes * 1e6)).clamp(0.0, 1.0)
       : null;
 
   /// Audios que se están transcribiendo (id del bloque → porcentaje).
   final working = <String, int>{};
 
-  bool get ready => status == WhisperStatus.ready;
+  bool get ready => status == SpeechStatus.ready;
 
   Future<void>? _init;
   Future<void> init() => _init ??= _load();
@@ -76,16 +100,14 @@ class Transcriber extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final id = prefs.getString(_modelKey);
-      model = whisperModels.firstWhere(
-        (m) => m.id == id,
-        orElse: () => whisperModels[1],
+      model = initialModel(
+        id,
+        hasWhisperBase: id == null && await whisperHasModel('base'),
       );
       lang = prefs.getString(_langKey) ?? 'auto';
-      status = await whisperHasModel(model.id)
-          ? WhisperStatus.ready
-          : WhisperStatus.missing;
+      status = await _has(model.id) ? SpeechStatus.ready : SpeechStatus.missing;
     } catch (e) {
-      debugPrint('Whisper: $e');
+      debugPrint('Trascrizione: $e');
     }
     notifyListeners();
   }
@@ -98,26 +120,24 @@ class Transcriber extends ChangeNotifier {
   }
 
   /// Elige otro modelo; si ya está en el disco, queda listo.
-  Future<void> select(WhisperOption m) async {
-    if (status == WhisperStatus.downloading) return;
+  Future<void> select(SpeechOption m) async {
+    if (status == SpeechStatus.downloading) return;
     model = m;
-    status = await whisperHasModel(m.id)
-        ? WhisperStatus.ready
-        : WhisperStatus.missing;
+    status = await _has(m.id) ? SpeechStatus.ready : SpeechStatus.missing;
     error = null;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_modelKey, m.id);
   }
 
-  Future<bool> isDownloaded(WhisperOption m) => whisperHasModel(m.id);
+  Future<bool> isDownloaded(SpeechOption m) => _has(m.id);
 
   Future<void>? _downloading;
 
   /// Baja el modelo elegido (si no está). `true` si al final está listo.
   Future<bool> download() async {
     if (!supported) return false;
-    if (status == WhisperStatus.ready) return true;
+    if (status == SpeechStatus.ready) return true;
     await (_downloading ??= _download().whenComplete(
       () => _downloading = null,
     ));
@@ -126,30 +146,32 @@ class Transcriber extends ChangeNotifier {
 
   Future<void> _download() async {
     final m = model;
-    status = WhisperStatus.downloading;
+    status = SpeechStatus.downloading;
     received = 0;
     error = null;
     notifyListeners();
     final poll = Timer.periodic(const Duration(milliseconds: 500), (_) async {
-      received = await whisperPartialBytes(m.id);
+      received = m.id == tinyAsrId
+          ? tinyReceivedBytes
+          : await whisperPartialBytes(m.id);
       notifyListeners();
     });
     try {
-      await whisperDownload(m.id);
-      status = WhisperStatus.ready;
+      await (m.id == tinyAsrId ? tinyDownload() : whisperDownload(m.id));
+      status = SpeechStatus.ready;
     } catch (e) {
-      status = WhisperStatus.error;
+      status = SpeechStatus.error;
       error = 'Download non riuscito. Controlla la connessione e riprova.';
-      debugPrint('Whisper: $e');
+      debugPrint('Trascrizione: $e');
     } finally {
       poll.cancel();
     }
     notifyListeners();
   }
 
-  Future<void> deleteModel(WhisperOption m) async {
-    await whisperDelete(m.id);
-    if (m.id == model.id) status = WhisperStatus.missing;
+  Future<void> deleteModel(SpeechOption m) async {
+    await (m.id == tinyAsrId ? tinyDelete() : whisperDelete(m.id));
+    if (m.id == model.id) status = SpeechStatus.missing;
     notifyListeners();
   }
 
@@ -172,22 +194,27 @@ class Transcriber extends ChangeNotifier {
         'whisper-${DateTime.now().millisecondsSinceEpoch}.$ext',
         base64Decode(data),
       );
-      final text = await whisperTranscribe(
-        model.id,
-        path,
-        lang: lang,
-        onProgress: (p) {
-          working[block.id] = p;
-          notifyListeners();
-        },
-      );
+      void onProgress(int p) {
+        if (!working.containsKey(block.id)) return;
+        working[block.id] = p;
+        notifyListeners();
+      }
+
+      final text = model.id == tinyAsrId
+          ? await tinyTranscribe(path, lang: lang, onProgress: onProgress)
+          : await whisperTranscribe(
+              model.id,
+              path,
+              lang: lang,
+              onProgress: onProgress,
+            );
       if (text == null) return null;
       final clean = cleanTranscript(text);
       if (clean.isNotEmpty) insertTranscript(store, block, clean);
       store.updateBlock(block.id, {'transcribed': true});
       return clean;
     } catch (e) {
-      debugPrint('Whisper: $e');
+      debugPrint('Trascrizione: $e');
       return null;
     } finally {
       if (path != null) unawaited(deleteFile(path));

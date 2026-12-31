@@ -48,6 +48,10 @@ on:
         description: Compilar también Windows (pide SHOREBIRD_TOKEN).
         type: boolean
         default: true
+      publicar:
+        description: Crear la release. Sin marcar, solo compila (los ficheros quedan en la ejecución, para probar).
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -289,7 +293,7 @@ jobs:
     needs: [android, macos, windows, linux]
     # Con lo que haya salido: si una plataforma falla, las demás se publican
     # igual (y el fallo queda en el resumen). Android es imprescindible.
-    if: ${{ !cancelled() && needs.android.result == 'success' }}
+    if: ${{ !cancelled() && inputs.publicar && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

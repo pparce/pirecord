@@ -59,6 +59,9 @@ dependencies:
   # Transcripción de audios en el dispositivo (whisper.cpp). El modelo se descarga
   # la primera vez que se usa, nunca va dentro de la app. Ver lib/voice/whisper_*.
   whisper_ggml: ^2.14.1
+  # El modelo de transcripción por defecto (Rust, se compila con la app: hace falta rustup).
+  tinyasr:
+    path: packages/tinyasr
   http: ^1.7.0
   cunning_document_scanner: ^3.1.0
   image: ^4.13.1

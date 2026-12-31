@@ -18,21 +18,21 @@ void _snack(BuildContext context, String text) {
 }
 
 /// Si no está el modelo, pregunta si bajarlo y lo baja. `true` si queda listo.
-Future<bool> ensureWhisper(BuildContext context) async {
+Future<bool> ensureSpeechModel(BuildContext context) async {
   final t = context.app.transcriber;
   await t.init();
   if (!t.supported || !context.mounted) return false;
   if (t.ready) return true;
-  if (t.status != WhisperStatus.downloading) {
+  if (t.status != SpeechStatus.downloading) {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: C.surface2,
         title: const Text('Trascrizione', style: TextStyle(fontSize: 17)),
         content: Text(
-          'Per trascrivere gli audio Pirecord usa Whisper, un modello che '
+          'Per trascrivere gli audio Pirecord usa ${t.model.name}, un modello che '
           'funziona solo su questo dispositivo: niente cloud.\n\n'
-          'Va scaricato una volta (${t.model.name}, ${t.model.megabytes} MB): '
+          'Va scaricato una volta (${t.model.megabytes} MB): '
           'meglio con il Wi-Fi. Puoi cambiarlo in Impostazioni.',
           style: TextStyle(fontSize: 14, color: C.text3, height: 1.45),
         ),
@@ -64,7 +64,7 @@ Future<void> transcribeAudio(
   Store store,
   Block block,
 ) async {
-  if (!await ensureWhisper(context) || !context.mounted) return;
+  if (!await ensureSpeechModel(context) || !context.mounted) return;
   final text = await context.app.transcriber.transcribeBlock(store, block);
   if (!context.mounted) return;
   _snack(
@@ -122,7 +122,7 @@ class TranscribeBar extends StatelessWidget {
               ),
             ],
           );
-        } else if (t.status == WhisperStatus.downloading) {
+        } else if (t.status == SpeechStatus.downloading) {
           child = Text(
             'Scarico ${t.model.name}… '
             '${((t.fraction ?? 0) * 100).round()}%',
@@ -147,8 +147,8 @@ class TranscribeBar extends StatelessWidget {
 }
 
 /// Impostazioni › Trascrizione: modelo, lengua y descarga.
-class WhisperSection extends StatelessWidget {
-  const WhisperSection({super.key});
+class TranscribeSection extends StatelessWidget {
+  const TranscribeSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -157,16 +157,16 @@ class WhisperSection extends StatelessWidget {
       listenable: t,
       builder: (context, _) {
         final line = switch (t.status) {
-          WhisperStatus.missing =>
+          SpeechStatus.missing =>
             'Trascrive gli audio in testo su questo dispositivo, senza rete. '
                 'Il modello si scarica una volta.',
-          WhisperStatus.downloading =>
+          SpeechStatus.downloading =>
             'Download in corso: ${(t.received / 1e6).round()} di '
                 '${t.model.megabytes} MB.',
-          WhisperStatus.ready =>
+          SpeechStatus.ready =>
             'Pronta: ${t.model.name}. I nuovi audio del diario e le nuove '
                 'registrazioni si trascrivono da soli; per gli altri, «Trascrivi».',
-          WhisperStatus.error => t.error ?? 'Errore',
+          SpeechStatus.error => t.error ?? 'Errore',
         };
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,10 +176,10 @@ class WhisperSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
-                color: t.status == WhisperStatus.error ? C.danger : C.muted,
+                color: t.status == SpeechStatus.error ? C.danger : C.muted,
               ),
             ),
-            if (t.status == WhisperStatus.downloading) ...[
+            if (t.status == SpeechStatus.downloading) ...[
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
@@ -192,10 +192,10 @@ class WhisperSection extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 12),
-            for (final m in whisperModels)
+            for (final m in speechModels)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _WhisperModelTile(option: m),
+                child: _SpeechModelTile(option: m),
               ),
             const SizedBox(height: 4),
             Text('Lingua', style: TextStyle(fontSize: 13, color: C.muted)),
@@ -204,7 +204,7 @@ class WhisperSection extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final (id, label) in whisperLanguages)
+                for (final (id, label) in speechLanguages)
                   Pill(
                     label,
                     selected: t.lang == id,
@@ -214,7 +214,7 @@ class WhisperSection extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             switch (t.status) {
-              WhisperStatus.missing || WhisperStatus.error => WideButton(
+              SpeechStatus.missing || SpeechStatus.error => WideButton(
                 'Scarica ${t.model.name} (${t.model.megabytes} MB)',
                 onTap: () => unawaited(t.download()),
               ),
@@ -227,9 +227,9 @@ class WhisperSection extends StatelessWidget {
   }
 }
 
-class _WhisperModelTile extends StatelessWidget {
-  const _WhisperModelTile({required this.option});
-  final WhisperOption option;
+class _SpeechModelTile extends StatelessWidget {
+  const _SpeechModelTile({required this.option});
+  final SpeechOption option;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +244,7 @@ class _WhisperModelTile extends StatelessWidget {
         return Panel(
           radius: 14,
           borderColor: selected ? C.accent : C.border,
-          onTap: t.status == WhisperStatus.downloading
+          onTap: t.status == SpeechStatus.downloading
               ? null
               : () => unawaited(t.select(option)),
           child: Row(
@@ -269,7 +269,7 @@ class _WhisperModelTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onDisk && t.status != WhisperStatus.downloading)
+              if (onDisk && t.status != SpeechStatus.downloading)
                 IconButton(
                   tooltip: 'Elimina il modello',
                   onPressed: () => unawaited(t.deleteModel(option)),

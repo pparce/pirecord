@@ -41,6 +41,8 @@ los resultados de las pruebas y espera el visto bueno.
 
 - [ ] `gh auth login` con la cuenta `pparce`, y `gh repo clone pparce/pirecord`.
 - [ ] Flutter **3.47.9** (`flutter --version`), la misma que en el resto.
+- [ ] Rust con [rustup](https://rustup.rs): la app compila TinyASR (`packages/tinyasr`). La versión
+      exacta la baja sola. En Arch: `sudo pacman -S --needed rustup`.
 - [ ] La clave de firma, copiada del Mac a la misma ruta dentro de la carpeta personal:
       `~/.config/pirecord/firma-descargas.key` (en Windows,
       `C:\Users\<usuario>\.config\pirecord\firma-descargas.key`). Llévala por el gestor de
@@ -48,7 +50,7 @@ los resultados de las pruebas y espera el visto bueno.
       **No ejecutes `descargas.dart clave` si falta**: crearía otra distinta, que las apps
       instaladas no aceptan.
 - [ ] En Linux, `chmod 600 ~/.config/pirecord/firma-descargas.key`.
-- [ ] `flutter pub get` y `flutter test`. En el Mac pasan 152 (dos se omiten). Si después
+- [ ] `flutter pub get` y `flutter test`. En el Mac pasan 155 (cuatro se omiten). Si después
       `git status` no está limpio, mira qué ha cambiado antes de seguir.
       Las capturas de `test/screens` se hicieron en el Mac: si solo fallan esas por el
       dibujo de las letras, anótalo y sigue; no las regeneres desde aquí.

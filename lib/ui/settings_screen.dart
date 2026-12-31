@@ -15,7 +15,7 @@ import '../sync/server_link.dart';
 import '../sync/sync_service.dart';
 import 'ai_section.dart';
 import 'gemini_section.dart';
-import 'transcribe_ui.dart' show WhisperSection;
+import 'transcribe_ui.dart' show TranscribeSection;
 import 'backup_section.dart';
 import 'icons.dart';
 import 'mcp_section.dart';
@@ -218,7 +218,7 @@ List<SettingsGroup> settingsGroups(BuildContext context) {
         ('Gemini (in linea)', const GeminiSection()),
         ('Intelligenza locale', const AiSection()),
         if (app.transcriber.supported)
-          ('Trascrizione (Whisper)', const WhisperSection()),
+          ('Trascrizione', const TranscribeSection()),
         if (app.mcp.available) ('Claude (MCP)', const McpSection()),
       ],
     ),

@@ -23,6 +23,7 @@ RUN flutter config --no-analytics --no-cli-animations >/dev/null \
 WORKDIR /app
 COPY pubspec.yaml pubspec.lock ./
 COPY relay/pubspec.yaml relay/pubspec.lock ./relay/
+COPY packages/tinyasr/pubspec.yaml ./packages/tinyasr/
 RUN flutter pub get
 COPY . .
 # El paquete web del móvil no hace falta dentro de la propia web.
