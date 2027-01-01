@@ -75,6 +75,31 @@ class Peer {
 /// un túnel por el servidor, y la [SecureSession] va por dentro igual. Si el otro no
 /// está conectado, los cambios se le dejan en su buzón en sobres sellados ([Mailbox])
 /// y los recoge al conectarse: no hace falta que los dos estén abiertos a la vez.
+/// Por qué no se ha podido enlazar un dispositivo ya aprobado.
+enum PairingProblem {
+  /// Solo red local, y no contesta (casi siempre, su cortafuegos u otra Wi-Fi).
+  lanBlocked,
+
+  /// Su QR es de un servidor distinto del de este teléfono.
+  otherServer,
+
+  /// Este teléfono no llega al servidor de reenvío.
+  serverDown,
+
+  /// El servidor funciona, pero el otro dispositivo no está conectado a él.
+  deviceOffline,
+
+  /// Contesta, pero no acepta (el código ya no es el que enseña).
+  refused,
+}
+
+class PairingFailure implements Exception {
+  const PairingFailure(this.problem);
+  final PairingProblem problem;
+  @override
+  String toString() => 'PairingFailure: ${problem.name}';
+}
+
 class SyncService extends ChangeNotifier {
   SyncService(
     this.store,
@@ -636,8 +661,15 @@ class SyncService extends ChangeNotifier {
 
   /// Aprobado en el móvil (tras escanear el QR y autenticarse): completa el enlace con
   /// el dispositivo de la oferta. Devuelve el dispositivo enlazado o lanza si no llega.
-  Future<Peer> approve(PairingOffer offer) async {
+  /// Si no se consigue en [timeout], lanza un [PairingFailure] con el motivo.
+  Future<Peer> approve(PairingOffer offer, {Duration? timeout}) async {
     assert(isHub);
+    // Solo por la red local se sabe enseguida; por internet, el otro puede estar
+    // aún conectándose al servidor.
+    final limit =
+        timeout ?? Duration(seconds: offer.inbox == null ? 25 : 45);
+    final until = DateTime.now().add(limit);
+    var lanReached = false, relayReady = false, relayReached = false;
     final done = _pairedNow.putIfAbsent(offer.deviceId, Completer<Peer>.new);
     final approved = _approved.putIfAbsent(
       offer.publicKey,
@@ -667,13 +699,16 @@ class SyncService extends ChangeNotifier {
       // Se reintenta mientras dure la aprobación: el otro puede estar aún
       // conectándose al servidor, o haberse cortado la red un momento.
       unawaited(() async {
-        final until = DateTime.now().add(const Duration(seconds: 85));
         while (!done.isCompleted && DateTime.now().isBefore(until)) {
           if (await _relayReady()) {
+            relayReady = true;
             // Que el servidor lo deje entrar (si es solo con invitación).
             await _relay!.admit(offer.inbox!);
             final wire = await _relay!.dial(offer.inbox!);
-            if (wire != null) await pairOver(wire);
+            if (wire != null) {
+              relayReached = true;
+              await pairOver(wire);
+            }
           }
           if (done.isCompleted) return;
           await Future<void>.delayed(const Duration(seconds: 2));
@@ -683,28 +718,45 @@ class SyncService extends ChangeNotifier {
 
     // Si el dispositivo escucha (escritorio), el móvil también llama él: lo que
     // llegue antes gana; el otro intento se descarta.
+    // A todas sus direcciones a la vez (puede tener varias redes: Docker, VPN…) y
+    // repitiendo: la Wi-Fi puede tardar en contestar.
     unawaited(() async {
-      for (final addr in offer.addrs) {
+      while (offer.addrs.isNotEmpty &&
+          !done.isCompleted &&
+          DateTime.now().isBefore(until)) {
+        final wires = [
+          for (final w in await Future.wait(offer.addrs.map(dial))) ?w,
+        ];
+        for (final w in wires.skip(1)) {
+          unawaited(w.close());
+        }
+        if (wires.isNotEmpty) {
+          lanReached = true;
+          if (done.isCompleted) {
+            unawaited(wires.first.close());
+            return;
+          }
+          await pairOver(wires.first);
+        }
         if (done.isCompleted) return;
-        final wire = await dial(addr);
-        if (wire == null) continue;
-        try {
-          final s = await SecureSession.initiate(
-            wire,
-            identity,
-            mode: 'pair',
-            expectedPeerKey: base64Decode(offer.publicKey),
-            pairSecret: offer.secret,
-            finExtra: _finInfo(),
-          );
-          _completePairing(s, offerName: offer.name);
-          return;
-        } catch (_) {}
+        await Future<void>.delayed(const Duration(seconds: 2));
       }
     }());
 
     try {
-      return await done.future.timeout(const Duration(seconds: 90));
+      return await done.future.timeout(limit);
+    } on TimeoutException {
+      throw PairingFailure(
+        lanReached || relayReached
+            ? PairingProblem.refused
+            : offer.inbox == null
+            ? PairingProblem.lanBlocked
+            : offer.relay != null && offer.relay != _relay?.url
+            ? PairingProblem.otherServer
+            : !relayReady
+            ? PairingProblem.serverDown
+            : PairingProblem.deviceOffline,
+      );
     } finally {
       _pairedNow.remove(offer.deviceId);
       _approved.remove(offer.publicKey);

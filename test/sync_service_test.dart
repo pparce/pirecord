@@ -235,6 +235,44 @@ void main() {
     expect(mac.store.obj(o.id), isNull);
   });
 
+  test('si el PC no contesta, se dice por qué y no se queda esperando', () async {
+    final hub = await node(net, 'hub', hub: true, seed: 1);
+    final mac = await node(net, 'mac', hub: false, seed: 2);
+    all.addAll([hub, mac]);
+    // El cortafuegos del PC: el móvil no puede entrar.
+    net.down.add('mac');
+    final offer = await mac.startPairing();
+    Matcher fails(PairingProblem p) => throwsA(
+      isA<PairingFailure>().having((e) => e.problem, 'problem', p),
+    );
+    const t = Duration(milliseconds: 300);
+    await expectLater(
+      hub.approve(offer, timeout: t),
+      fails(PairingProblem.lanBlocked),
+    );
+    // Contesta, pero ya no enseña ningún código.
+    net.down.clear();
+    mac.cancelPairing();
+    await expectLater(
+      hub.approve(offer, timeout: t),
+      fails(PairingProblem.refused),
+    );
+    expect(hub.peers, isEmpty);
+  });
+
+  test('se insiste por la red local, también con varias direcciones', () async {
+    final hub = await node(net, 'hub', hub: true, seed: 1);
+    final mac = await node(net, 'mac', hub: false, seed: 2);
+    all.addAll([hub, mac]);
+    mac.testAddrs = ['docker', 'mac'];
+    net.down.add('mac');
+    final offer = await mac.startPairing();
+    final result = hub.approve(offer);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    net.down.clear();
+    expect((await result).id, 'mac');
+  });
+
   test('sin aprobación en el móvil no se enlaza', () async {
     final hub = await node(net, 'phone', hub: true, seed: 1);
     final mac = await node(net, 'mac', hub: false, seed: 2);

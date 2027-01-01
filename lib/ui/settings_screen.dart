@@ -532,6 +532,28 @@ class _PeerTile extends StatelessWidget {
 }
 
 /// Móvil: escanear el QR del dispositivo nuevo y aprobarlo, siempre con huella / PIN.
+/// Qué ha pasado al enlazar y qué hacer.
+String pairingProblemText(PairingProblem? p) => switch (p) {
+  PairingProblem.lanBlocked =>
+    'Il computer non risponde sulla rete Wi-Fi: di solito lo blocca il suo '
+        'firewall. Sul computer, sotto il codice, tocca «Indirizzo del '
+        'server», collega lo stesso server di questo telefono e inquadra il '
+        'codice nuovo.',
+  PairingProblem.otherServer =>
+    'Il dispositivo usa un server diverso da quello di questo telefono. '
+        'Collegali allo stesso e inquadra il codice nuovo.',
+  PairingProblem.serverDown =>
+    'Questo telefono non raggiunge il server di inoltro. Controlla la '
+        'connessione e riprova.',
+  PairingProblem.deviceOffline =>
+    'L\'altro dispositivo non è connesso al server di inoltro. Controlla '
+        'che abbia internet, riapri il codice e riprova.',
+  PairingProblem.refused =>
+    'Il dispositivo risponde ma non accetta questo codice. Chiudi il codice '
+        'sul computer, riaprilo e inquadra quello nuovo.',
+  null => 'Collegamento non riuscito. Riprova con il codice ancora aperto.',
+};
+
 class ScanPairScreen extends StatefulWidget {
   const ScanPairScreen({super.key});
 
@@ -544,6 +566,9 @@ class _ScanPairScreenState extends State<ScanPairScreen> {
     formats: const [BarcodeFormat.qrCode],
   );
   bool _handling = false;
+
+  /// Aprobado, y esperando a que conteste el otro.
+  bool _connecting = false;
   String? _status;
 
   @override
@@ -659,7 +684,12 @@ class _ScanPairScreenState extends State<ScanPairScreen> {
       return;
     }
 
-    setState(() => _status = 'Collegamento con «${offer.name}»…');
+    setState(() {
+      _connecting = true;
+      _status =
+          'Collegamento con «${offer.name}»… Tieni il codice aperto: può '
+          'volerci fino a un minuto.';
+    });
     try {
       final peer = await context.sync.approve(offer);
       if (!mounted) return;
@@ -669,12 +699,10 @@ class _ScanPairScreenState extends State<ScanPairScreen> {
         ),
       );
       Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _status =
-            'Il dispositivo non risponde. Deve essere nella stessa rete Wi-Fi o connesso al server di inoltro. '
-            'Riprova con il codice ancora aperto.';
+        _status = pairingProblemText(e is PairingFailure ? e.problem : null);
       });
       _reset();
     }
@@ -682,6 +710,7 @@ class _ScanPairScreenState extends State<ScanPairScreen> {
 
   void _reset() {
     _handling = false;
+    if (mounted && _connecting) setState(() => _connecting = false);
     if (mounted) _scanner.start();
   }
 
@@ -775,10 +804,12 @@ class _ScanPairScreenState extends State<ScanPairScreen> {
                   decoration: BoxDecoration(
                     border: Border.all(color: C.borderStrong),
                   ),
-                  child: MobileScanner(
-                    controller: _scanner,
-                    onDetect: _onDetect,
-                  ),
+                  child: _connecting
+                      ? const Center(child: CircularProgressIndicator())
+                      : MobileScanner(
+                          controller: _scanner,
+                          onDetect: _onDetect,
+                        ),
                 ),
               ),
             ),
@@ -994,6 +1025,20 @@ class _ShowPairCodeScreenState extends State<ShowPairCodeScreen> {
                   const SizedBox(height: 28),
                   const Eyebrow('Il telefono non trova questo dispositivo?'),
                   const SizedBox(height: 8),
+                  if (sync.relay == null &&
+                      !kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.linux) ...[
+                    Text(
+                      'Su Linux spesso è il firewall: collega il server qui sopra '
+                      'oppure apri le porte 47820-47825 (TCP).',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: C.muted,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Text(
                     'Scrivi l\'indirizzo che il telefono mostra in Impostazioni (es. 192.168.1.20:47820) '
                     'e tieni questo codice aperto mentre lo scansioni.',

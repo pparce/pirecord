@@ -69,3 +69,9 @@ EOF
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 echo "Listo: búscalo como «Pirecord» en el lanzador, o ejecuta «pirecord»."
+if command -v ufw >/dev/null && systemctl is-active --quiet ufw 2>/dev/null; then
+  echo
+  echo "Tienes el cortafuegos ufw activo. Si el teléfono no encuentra este equipo, abre"
+  echo "los puertos de Pirecord solo para tu red local (cambia la red si no es 192.168.x.x):"
+  echo "  sudo ufw allow from 192.168.0.0/16 to any port 47820:47825 proto tcp"
+fi
