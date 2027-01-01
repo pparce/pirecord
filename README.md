@@ -5,17 +5,15 @@
 **Descargar la última versión:**
 [Android](https://github.com/pparce/pirecord-releases/releases/latest/download/pirecord.apk) ·
 [macOS](https://github.com/pparce/pirecord-releases/releases/latest/download/pirecord-macos.dmg) ·
-[Linux (x64, de prueba)](https://github.com/pparce/pirecord/releases/download/v1.0.0-b4203/pirecord-linux-x64.tar.gz)
+[Linux (x64)](https://github.com/pparce/pirecord-releases/releases/latest/download/pirecord-linux-x64.tar.gz)
 
-Todas las versiones: [Android y macOS](https://github.com/pparce/pirecord-releases/releases) ·
-[Linux](https://github.com/pparce/pirecord/releases)
+[Todas las versiones](https://github.com/pparce/pirecord-releases/releases)
 
 Windows: todavía sin instalador publicado.
 
 Android y macOS se compilan en un Mac (`tool/publicar.sh`); Linux y Windows, en su propio
-equipo o con GitHub Actions (`.github/workflows/release.yml`, a mano). Los enlaces de
-Android y macOS apuntan siempre a la última; el de Linux, a la 4203, hasta que se publique en
-`pirecord-releases`.
+equipo o con GitHub Actions (`.github/workflows/release.yml`, a mano). Los enlaces
+apuntan siempre a la última versión de cada uno.
 
 - **Android**: firmado siempre con la misma clave (secretos `ANDROID_*` del repositorio), así
   que cada APK se instala encima del anterior. La clave vive en `android/app/release.jks` y

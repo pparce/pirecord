@@ -15,19 +15,18 @@ los resultados de las pruebas y espera el visto bueno.
 |---|---|---|
 | Android | 4103 | Hecho. «Aggiorna» probado en un móvil real |
 | macOS | 4103 | Hecho. Actualización probada con una copia de la app |
-| Linux | 4203, de prueba | **Pendiente**: probarla y publicarla en `pirecord-releases` |
-| Windows | ninguna | **Pendiente**: será la 4004 |
+| Linux | 4203 | Hecho, compilada en GitHub y probada en Arch. Falta ver «Aggiorna» con la próxima |
+| Windows | ninguna | **Pendiente**: un número por encima del último publicado |
 
 - Este repo es público, así que GitHub Actions es gratis: Actions › Release › Run workflow (sin
   Android ni macOS) compila Linux y Windows como alternativa a hacerlo en cada equipo. Windows
-  necesita el secreto `SHOREBIRD_TOKEN`. Salen numerados desde la 4101; se bajan con
+  necesita el secreto `SHOREBIRD_TOKEN`. Salen numerados desde la 4201; se bajan con
   `gh release download`, se prueban y se publican con `tool/publicar.sh descargas <build> <carpeta>`
   desde un equipo que tenga la clave de firma.
 - Los instaladores van a <https://github.com/pparce/pirecord-releases> (público, sin código).
   La app mira ahí si hay versión nueva. Cómo funciona: README › «Versiones completas».
-- Hasta que se publiquen, el README enlaza Linux a la compilación de prueba 4203 y no enlaza
-  Windows. Al publicar cada uno, poner su enlace de `pirecord-releases/releases/latest/download/`
-  (y, con Linux, quitar `PRUEBA` de `tool/instalar-linux.sh`).
+- El README no enlaza Windows hasta que se publique: poner entonces su enlace de
+  `pirecord-releases/releases/latest/download/`.
 
 ## Reglas de los números
 
@@ -63,23 +62,13 @@ los resultados de las pruebas y espera el visto bueno.
         gtk3 xz libsecret jsoncpp json-glib gstreamer gst-plugins-base gst-plugins-good
       flutter doctor
       ```
-- [ ] Compilar primero una **4002 local**, solo para tener desde dónde actualizar, e instalarla
-      (las notas no se tocan; el script cierra la app si está abierta):
-      ```bash
-      tool/publicar.sh linux 4002
-      tool/instalar-linux.sh build/publicar/pirecord-linux-x64.tar.gz
-      ```
-- [ ] Comprobar: abre desde el lanzador, las notas siguen ahí, el micrófono graba y no falta
-      ninguna librería:
-      ```bash
-      cd ~/.local/share/pirecord && ldd pirecord lib/*.so | grep "not found"   # nada
-      ```
-- [ ] Compilar la buena: `tool/publicar.sh linux 4003`.
-- [ ] Con el visto bueno, publicar: `tool/publicar.sh descargas 4003`.
-- [ ] Probar la actualización: cerrar y abrir la 4002. Tiene que salir «Nuova versione
-      disponibile»; al pulsar **Aggiorna**, descarga, se cierra y vuelve a abrirse. En
-      Impostazioni › Aggiornamenti dirá 4003, y las notas seguirán ahí.
-- [ ] Probar el enlace público: `tool/instalar-linux.sh` sin argumentos.
+- [x] Primera versión publicada: la 4203.
+- [ ] Para la siguiente, compilar con un número por encima del último publicado, sin repetir:
+      `tool/publicar.sh linux <build>` (o en GitHub Actions) y, con el visto bueno,
+      `tool/publicar.sh descargas <build>`.
+- [ ] Probar entonces la actualización: abrir la 4203. Tiene que salir «Nuova versione
+      disponibile»; al pulsar **Aggiorna**, descarga, se cierra y vuelve a abrirse, con las
+      notas en su sitio.
 
 A tener en cuenta:
 
@@ -97,24 +86,24 @@ A tener en cuenta:
       `flutter doctor`.
 - [ ] Activar el modo de desarrollador de Windows (los plugins de Flutter usan enlaces
       simbólicos).
-- [ ] Compilar primero una **4003 local** para actualizar desde ella, e instalarla con el
+- [ ] Compilar primero una **4301 local** para actualizar desde ella, e instalarla con el
       `.exe` de `build/publicar` (se pone encima de la que haya, sin tocar las notas):
       ```bash
-      tool/publicar.sh windows 4003
+      tool/publicar.sh windows 4301
       ```
       Queda registrada en Shorebird aunque no se publique; no molesta.
 - [ ] Comprobar: abre, las notas siguen ahí y el micrófono graba.
-- [ ] Compilar la buena: `tool/publicar.sh windows 4004`.
-- [ ] Con el visto bueno, publicar: `tool/publicar.sh descargas 4004`.
-- [ ] Probar la actualización desde la 4003: **Aggiorna** descarga, instala en silencio y
+- [ ] Compilar la buena: `tool/publicar.sh windows 4302`.
+- [ ] Con el visto bueno, publicar: `tool/publicar.sh descargas 4302`.
+- [ ] Probar la actualización desde la 4301: **Aggiorna** descarga, instala en silencio y
       **vuelve a abrir la app sola** (es el `[Run]` con `WizardSilent` de
-      `windows/installer/pirecord.iss`, aún sin probar). Después, Ajustes dirá 4004.
+      `windows/installer/pirecord.iss`, aún sin probar). Después, Ajustes dirá 4302.
 
 A tener en cuenta:
 
 - Sin certificado de firma, SmartScreen avisa al abrir el `.exe` bajado con el navegador:
   «Más información» › «Ejecutar de todas formas».
-- Un parche solo vale para una release compilada en la misma máquina. Desde la 4004, los de
+- Un parche solo vale para una release compilada en la misma máquina. Desde la 4302, los de
   Windows salen de este equipo:
   `shorebird patch windows --release-version latest --track stable --allow-asset-diffs --no-confirm`.
 
