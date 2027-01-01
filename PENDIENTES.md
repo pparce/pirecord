@@ -9,13 +9,13 @@ mano. En ese equipo, dile a Claude:
 comprobarlas y anota lo que haya fallado. Publicar es público y no se deshace: enseña antes
 los resultados de las pruebas y espera el visto bueno.
 
-## Dónde estamos (29-12-2026)
+## Dónde estamos (1-1-2027)
 
 | Plataforma | Publicada | Estado |
 |---|---|---|
-| Android | 4002 | Hecho. «Aggiorna» probado en un móvil real |
-| macOS | 4002 | Hecho. Actualización probada con una copia de la app |
-| Linux | ninguna | **Pendiente**: será la 4003 |
+| Android | 4103 | Hecho. «Aggiorna» probado en un móvil real |
+| macOS | 4103 | Hecho. Actualización probada con una copia de la app |
+| Linux | 4203, de prueba | **Pendiente**: probarla y publicarla en `pirecord-releases` |
 | Windows | ninguna | **Pendiente**: será la 4004 |
 
 - Este repo es público, así que GitHub Actions es gratis: Actions › Release › Run workflow (sin
@@ -25,7 +25,7 @@ los resultados de las pruebas y espera el visto bueno.
   desde un equipo que tenga la clave de firma.
 - Los instaladores van a <https://github.com/pparce/pirecord-releases> (público, sin código).
   La app mira ahí si hay versión nueva. Cómo funciona: README › «Versiones completas».
-- Hasta que se publiquen, el README enlaza Linux a la compilación de prueba 4101 y no enlaza
+- Hasta que se publiquen, el README enlaza Linux a la compilación de prueba 4203 y no enlaza
   Windows. Al publicar cada uno, poner su enlace de `pirecord-releases/releases/latest/download/`
   (y, con Linux, quitar `PRUEBA` de `tool/instalar-linux.sh`).
 
