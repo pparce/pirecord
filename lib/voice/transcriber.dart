@@ -69,7 +69,7 @@ enum SpeechStatus { missing, downloading, ready, error }
 ///
 /// Lo transcrito va en un bloque de texto justo después del audio, que queda
 /// marcado (`transcribed`): así se busca, sale en la vista previa y entra en
-/// el resumen del diario.
+/// los resúmenes.
 class Transcriber extends ChangeNotifier {
   static const _modelKey = 'whisper.model';
   static const _langKey = 'whisper.lang';

@@ -28,14 +28,16 @@ Data model, in the .pnote exchange format:
   automatically: past dates count as paid), "group" (payment category, e.g. "Software"), "provider",
   "paid" list of manually paid dates "yyyy-mm-dd"). A widget with "source":"pagamento" shows what is left to pay this month and the total.
   abitudine (habit: "days" weekdays it is due, 1=Monday…7=Sunday, "log" list of done dates "yyyy-mm-dd"),
-  diario (journal page, one per day, shown in the Diario tab and not on Home: "day" "yyyy-mm-dd",
-  "mood" 1..5, text blocks; title like "Lunedì 14 dicembre"), notifica (a reminder note),
+  obiettivo (goal, shown in the Obiettivi tab and not on Home: "deadline" "yyyy-mm-dd", "done" bool,
+  "doneAt" "yyyy-mm-dd", "paused" bool; its steps are a checklist block; set "remind" to alert before
+  the deadline), diario (old journal page: read only, do not create new ones), notifica (a reminder note),
   progetto (project: "ptype" e.g. Casa|Lavoro|Personale|Lungo termine, "pstatus" idea|attivo|pausa|fatto,
   "deadline" "yyyy-mm-dd"; its steps are a checklist block). Any note can belong to a project:
   "project": "<project note id>".
 - Any note can carry a reminder: "remind" "yyyy-mm-ddThh:mm" (the first time; it gives the hour),
   "remindRepeat" none|daily|weekdays|weekly|days|monthly|yearly, and with days "remindDays" [1..7].
-- blocks, in order: {"kind":"text","text"}, {"kind":"checklist","items":[{"text","done"}] or ["a","b"]},
+- blocks, in order: {"kind":"text","text"}, {"kind":"copy","label","text"} (a field with a copy
+  button: IBAN, code, address), {"kind":"checklist","items":[{"text","done"}] or ["a","b"]},
   {"kind":"table","rows":[["h1","h2"],["a","b"]]}, {"kind":"image","image":"<base64>"},
   {"kind":"widget","widget":"<note id>"}.
 To set up a project: pnote_create_space, then pnote_create with all its notes in one call.

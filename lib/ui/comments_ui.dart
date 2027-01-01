@@ -242,6 +242,7 @@ class _CommentsPanelState extends State<CommentsPanel> {
     return switch (kind) {
       BlockKind.checklist => 'Elemento',
       BlockKind.table => 'Cella',
+      BlockKind.copy => 'Campo da copiare',
       BlockKind.image => 'Immagine',
       BlockKind.drawing => 'Disegno',
       BlockKind.audio => 'Audio',

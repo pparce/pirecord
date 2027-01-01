@@ -223,7 +223,6 @@ class ProjectItems extends StatelessWidget {
                   !const {
                     Kind.widget,
                     Kind.progetto,
-                    Kind.diario,
                   }.contains(o.kind),
             )
             .toList()

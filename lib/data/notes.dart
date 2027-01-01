@@ -29,8 +29,12 @@ abstract final class Kind {
   /// van en `log` (ver lib/data/habits.dart).
   static const abitudine = 'abitudine';
 
-  /// Una página del diario: cómo fue un día (`day`), con su umore (`mood`, 1–5),
-  /// texto y audio. Se ven en la pestaña Diario, no en Home (lib/data/diary.dart).
+  /// Un objetivo: fecha límite, aviso y pasos (checklist). Se ven en la pestaña
+  /// Obiettivi, no en Home (lib/data/goals.dart).
+  static const obiettivo = 'obiettivo';
+
+  /// Una página del diario que tuvo la app hasta la 4103. Ya no se crean; las
+  /// que haya se ven como una nota más.
   static const diario = 'diario';
 
   /// Un proyecto (de casa, de trabajo, a largo plazo…): tipo, estado, fecha
@@ -55,6 +59,7 @@ abstract final class Kind {
     audio,
     notifica,
     abitudine,
+    obiettivo,
     diario,
     progetto,
     cartella,
@@ -73,6 +78,7 @@ abstract final class Kind {
     audio => 'Audio',
     notifica => 'Notifica',
     abitudine => 'Abitudine',
+    obiettivo => 'Obiettivo',
     diario => 'Diario',
     progetto => 'Progetto',
     cartella => 'Cartella',
@@ -87,6 +93,9 @@ abstract final class BlockKind {
   static const checklist = 'checklist';
   static const image = 'image';
   static const widget = 'widget';
+
+  /// Un campo para copiar: `text` tal cual, con su botón, y un nombre (`label`).
+  static const copy = 'copy';
 
   /// Trazos a mano, como vectores: `strokes` (ver lib/ui/drawing.dart) y
   /// `ratio` (alto / ancho del lienzo).
@@ -208,12 +217,9 @@ class Obj {
   String get projectStatus => rec['pstatus'] as String? ?? 'attivo';
   String? get deadline => rec['deadline'] as String?;
 
-  // Diario: el día del que habla («aaaa-mm-dd») y el umore (1–5, o null).
-  String? get day => rec['day'] as String?;
-  int? get mood => switch (rec['mood']) {
-    final num n when n >= 1 && n <= 5 => n.toInt(),
-    _ => null,
-  };
+  // Obiettivo (también `deadline` y `done`): en pausa y qué día se alcanzó.
+  bool get paused => rec['paused'] == true;
+  String? get doneAt => rec['doneAt'] as String?;
 }
 
 List<int> _weekdays(Object? v) => {
@@ -222,10 +228,10 @@ List<int> _weekdays(Object? v) => {
 }.toList()..sort();
 
 /// La próxima vez que avisa [o] después de [after] (`null` si no hay: sin aviso,
-/// ya pasó y no se repite, o es una tarea hecha).
+/// ya pasó y no se repite, es una tarea hecha o un objetivo en pausa).
 DateTime? nextReminder(Obj o, DateTime after) {
   final anchor = o.remind;
-  if (anchor == null || o.done) return null;
+  if (anchor == null || o.done || o.paused) return null;
   return nextRepeat(anchor, o.remindRepeat, after, days: o.remindDays);
 }
 
@@ -575,6 +581,9 @@ class Block {
     for (final i in (rec['items'] as List?) ?? const [])
       CheckItem.fromJson((i as Map).cast<String, Object?>()),
   ];
+
+  /// Campo para copiar: su nombre («IBAN»), o vacío.
+  String get label => rec['label'] as String? ?? '';
   String? get image => rec['image'] as String?;
   String? get widgetId => rec['widget'] as String?;
 
@@ -647,10 +656,12 @@ extension Notes on Store {
             Occurrence(o, d, d.add(const Duration(days: 1)), allDay: true),
           );
         }
-      } else if (o.kind == Kind.progetto) {
+      } else if (o.kind == Kind.progetto || o.kind == Kind.obiettivo) {
         // La fecha límite de los que no están acabados.
         final d = parseLocal(o.deadline);
-        if (d == null || o.projectStatus == 'fatto') continue;
+        if (d == null || o.projectStatus == 'fatto' || o.done || o.paused) {
+          continue;
+        }
         final day = dayOf(d);
         if (day.isBefore(to) && !day.isBefore(dayOf(from))) {
           out.add(
@@ -1114,7 +1125,7 @@ extension Notes on Store {
   String searchText(Obj o) {
     final b = StringBuffer('${o.title} ${o.tags.join(' ')} ');
     for (final bl in blocksOf(o.id)) {
-      b.write('${bl.text} ');
+      b.write('${bl.label} ${bl.text} ');
       for (final r in bl.rows) {
         b.write('${r.join(' ')} ');
       }

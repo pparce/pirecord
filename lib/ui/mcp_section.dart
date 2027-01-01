@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/exchange.dart';
+import '../data/notion.dart';
 import 'common.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -14,7 +16,10 @@ final _small = TextStyle(fontSize: 13, color: C.muted, height: 1.45);
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-/// Impostazioni › Dati: exportar e importar en formato .pnote.
+NotionExport _parseNotion((Uint8List, String) f) =>
+    parseNotion(f.$1, name: f.$2);
+
+/// Impostazioni › Dati: exportar e importar en formato .pnote, y traer de Notion.
 class DataSection extends StatelessWidget {
   const DataSection({super.key});
 
@@ -95,6 +100,65 @@ class DataSection extends StatelessWidget {
     _snack(context, 'Importate ${r.notes} note.');
   }
 
+  Future<void> _importNotion(BuildContext context) async {
+    final store = context.store;
+    final NotionExport data;
+    try {
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Scegli il file ZIP esportato da Notion',
+      );
+      if (file == null) return;
+      if (context.mounted) _snack(context, 'Leggo le pagine di Notion…');
+      // En otro isolate: descomprimir y reducir imágenes tarda.
+      data = await compute(_parseNotion, (await file.readAsBytes(), file.name));
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        _snack(
+          context,
+          e is NotionFormatException ? e.message : 'File non leggibile: $e',
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final n = data.pages.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: C.surface,
+        title: const Text('Importare da Notion?'),
+        content: Text(
+          [
+            n == 1
+                ? '1 pagina: entra come una nota nuova.'
+                : '$n pagine: entrano come note nuove nella cartella «Notion».',
+            if (data.missing > 0)
+              '${data.missing} immagini non sono nel file: al loro posto resta '
+                  'il nome o il link.',
+            if (data.cutRows > 0)
+              '${data.cutRows} righe di database troppo lunghi restano fuori '
+                  'dalla tabella.',
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Annulla', style: TextStyle(color: C.muted)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Importa', style: TextStyle(color: C.text)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    importNotion(store, data);
+    _snack(context, n == 1 ? 'Importata 1 pagina.' : 'Importate $n pagine.');
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,6 +176,18 @@ class DataSection extends StatelessWidget {
         'Importa da file',
         primary: false,
         onTap: () => _import(context),
+      ),
+      const SizedBox(height: 20),
+      Text(
+        'Da Notion: apri la pagina, menu «...» › Esporta › «Markdown e CSV», con le '
+        'sottopagine incluse. Poi scegli qui il file ZIP.',
+        style: _small,
+      ),
+      const SizedBox(height: 12),
+      WideButton(
+        'Importa da Notion',
+        primary: false,
+        onTap: () => _importNotion(context),
       ),
     ],
   );

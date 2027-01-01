@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -78,7 +77,9 @@ class DeviceAuth {
     if (kIsWeb) return false;
     try {
       return await _auth.isDeviceSupported();
-    } on PlatformException {
+    } on Object {
+      // En Linux no hay local_auth (MissingPluginException): como un equipo sin
+      // bloqueo configurado.
       return false;
     }
   }

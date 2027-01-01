@@ -42,24 +42,70 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('Diario: el umore de hoy crea la página y sale en la línea', (
+  testWidgets('Obiettivi: crear uno desde la pestaña y darlo por alcanzado', (
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Diario')).first);
+    expect(find.bySemanticsLabel(RegExp('^Diario')), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Obiettivi\$')).first);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(
-      find.text("Com'è andata la giornata?").hitTestable(),
-      findsOneWidget,
+    await tester.tap(find.text('Nuovo obiettivo').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Correre 10 km');
+    await tester.tap(find.text('Scegli una data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crea'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ObjectScreen), findsOneWidget);
+    expect(find.textContaining('Scade oggi'), findsWidgets);
+    await back(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Correre 10 km').hitTestable(), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Raggiunto').hitTestable());
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('RAGGIUNTI · 1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('campo para copiar: el botón deja el texto en el portapapeles', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
     );
-    await tester.tap(find.bySemanticsLabel('Buona').first);
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final (app, _, _) = await demo();
+    final store = app.store!;
+    final o = store.createObj(Kind.nota, title: 'Banca');
+    await tester.pumpWidget(frame(app, ObjectScreen(id: o.id)));
     await tester.pump(const Duration(milliseconds: 300));
-    // La página de hoy, con su título, en la línea del tiempo.
-    final now = DateTime.now();
-    expect(find.textContaining('${now.day} ').hitTestable(), findsWidgets);
-    expect(find.text('🙂'), findsWidgets);
-    expect(find.text('1/7'), findsOneWidget);
-    // Que acabe el guardado del almacén.
+    await tester.tap(find.byTooltip('Aggiungi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Da copiare'));
+    await tester.pumpAndSettle();
+    final b = store.blocksOf(o.id).single;
+    expect(b.kind, BlockKind.copy);
+    // Se copia lo recién escrito, aunque no se haya guardado todavía.
+    await tester.enterText(
+      find.byKey(ValueKey('copy-${b.id}')),
+      'it60 X054 2811',
+    );
+    await tester.tap(find.byTooltip('Copia'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(copied, 'it60 X054 2811');
+    expect(find.text('Copiato'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 

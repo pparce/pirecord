@@ -36,7 +36,7 @@ abstract final class Ic {
   static const bellOff = HugeIcons.strokeRoundedNotificationBlock01;
   static const timer = HugeIcons.strokeRoundedAlarmClock;
   static const habit = HugeIcons.strokeRoundedTarget02;
-  static const diary = HugeIcons.strokeRoundedBook02;
+  static const goal = HugeIcons.strokeRoundedAward01;
   static const sparkles = HugeIcons.strokeRoundedSparkles;
   static const fire = HugeIcons.strokeRoundedFire;
   static const project = HugeIcons.strokeRoundedFolderLibrary;

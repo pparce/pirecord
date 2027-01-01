@@ -23,7 +23,7 @@ void main() {
 
   test('lo transcrito va justo después del audio', () {
     final s = Store.memory('a');
-    final o = s.createObj(Kind.diario);
+    final o = s.createObj(Kind.nota);
     s.addBlock(o.id, BlockKind.text, data: {'text': 'prima'});
     final audio = s.addBlock(o.id, BlockKind.audio, data: {'audio': 'AA=='});
     s.addBlock(o.id, BlockKind.text, data: {'text': 'dopo'});

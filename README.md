@@ -313,21 +313,39 @@ Personale, Lungo termine, Studio, Salute, Viaggio u otro escrito a mano) y se ab
   `deadline`; lo vinculado lleva `project` con el id. Borrar el proyecto deja sus notas.
 - Filtro «Progetti» en Home (visible por defecto).
 
-## Diario
+## Obiettivi
 
-Pestaña propia en la barra (Home · Calendario · **Diario** · menú). Una página por día
-(`kind: diario`, `day`, `mood` 1–5) que no sale en Home (sí en la búsqueda y en el filtro
-«Diario» si se elige).
+Pestaña propia en la barra (Home · Calendario · **Obiettivi** · menú), en lugar del diario que
+hubo hasta la 4103. Los objetivos no salen en Home (sí en la búsqueda y en el filtro «Obiettivi»
+si se elige); las páginas del diario que ya existieran se ven en Home como una nota más.
 
-- **Oggi**: el umore con cinco caras y tres maneras de contarlo: **Scrivi**, **Detta**
-  (dictado con el reconocedor del sistema: lo dicho queda como texto) y **Audio** (grabación
-  que se guarda en la página). El «+» en esta pestaña abre la página de hoy.
-- **Riepilogo** de 7 o 30 días: días escritos, umore medio, una barra por día y el mejor y el
-  peor día. Con la IA local lista, **Riassumi con l'IA** escribe un resumen de esas páginas
-  en el dispositivo (se copia o se guarda como nota).
-- Debajo, los días en **orden cronológico**, del más reciente, agrupados por mes.
-- Los audios se **transcriben en el dispositivo** (abajo): con el modelo ya bajado, el audio del
-  diario se transcribe solo y el texto entra en la página (y en el resumen).
+- Cada uno tiene **estado** (In corso, In pausa, Raggiunto), **fecha límite** (sale en el
+  calendario mientras esté en curso), **aviso** a las 9:00 (el mismo día, un día, una semana o un
+  mes antes; se mueve con la fecha) y **pasos** (su checklist), que dan el avance. La fila
+  «Notifica» de cualquier nota sirve para otra hora o para repetirlo.
+- En la lista, los en curso van primero y por fecha; la casilla lo da por alcanzado. En pausa o
+  alcanzado, no avisa.
+- En el registro: `kind: obiettivo`, `deadline`, `done`, `doneAt`, `paused` y el `remind` de
+  siempre. Lógica en `lib/data/goals.dart`.
+
+## Campo para copiar
+
+Bloque **Da copiare** («+» dentro de una nota): un nombre (IBAN, código…), el contenido tal cual y
+un botón que lo copia entero. También se copia desde la tarjeta de Home si es lo primero de la
+nota. `kind: copy`, con `label` y `text`.
+
+## Importar de Notion
+
+Impostazioni › Dati e backup › **Importa da Notion**, con el ZIP que da Notion en «Esporta ›
+Markdown e CSV» (o un `.md` suelto). Sin red ni cuenta: todo se lee en el dispositivo
+(`lib/data/notion.dart`).
+
+- Cada página es una nota y todas van a una carpeta «Notion»; una subpágina queda enlazada
+  («Collegato») a la de arriba. Importar dos veces duplica.
+- Se traen el texto (sin negritas ni títulos: la app es de texto simple), las casillas, las
+  tablas, las imágenes del ZIP y el código, como campo para copiar.
+- Una base de datos es una nota con su tabla (200 filas como mucho); sus páginas entran si tienen
+  contenido propio.
 
 ## Transcripción de audios (TinyASR y Whisper)
 
@@ -360,13 +378,13 @@ en la web, `whisper_engine_stub.dart`).
 
 - Debajo de cada audio, **Trascrivi**: el texto va en un bloque nuevo justo después del
   audio, que queda marcado (`transcribed`). Así se busca, sale en la tarjeta y entra en el
-  resumen del diario. Sin las marcas de Whisper (`[BLANK_AUDIO]`, `(musica)`).
+  campo de la nota. Sin las marcas de Whisper (`[BLANK_AUDIO]`, `(musica)`).
 - **El modelo no va dentro de la app**: la primera vez se pregunta si bajarlo (Hugging
   Face, comprobado con SHA-256) y se guarda en la carpeta de la app. Impostazioni ›
   *Trascrizione*: TinyASR (39 MB, por defecto) o Whisper Tiny (78 MB), Base (148 MB) o
   Small (488 MB), y la lengua (automática, italiano, español, inglés). Es
   de cada dispositivo, como la IA local.
-- Con el modelo listo, **lo que se graba se transcribe solo** (en la nota, en el diario y
+- Con el modelo listo, **lo que se graba se transcribe solo** (en la nota y
   el «Audio» del «+»).
 - Los m4a/ogg se pasan a WAV de 16 kHz con FFmpeg (`ffmpeg_kit_flutter_new_min`, que va con
   el paquete). En Linux usa el `ffmpeg` del sistema y para compilar hace falta
@@ -535,7 +553,7 @@ propagan.
   con el modelo y audio de verdad.
 - `test/transcriber_test.dart`: limpieza del texto de Whisper y dónde va lo transcrito.
 - `test/recurring_test.dart`: avisos que se repiten (y lo que se programa en el sistema),
-  series de los hábitos y resúmenes del diario.
+  series de los hábitos, objetivos e importación de Notion.
 - Lo esencial también pasa compilado a JavaScript:
   `flutter test --platform chrome test/secure_channel_test.dart test/sync_service_test.dart test/crdt_test.dart test/intent_test.dart`.
 - Capturas a 390×844 para comparar con el diseño (se saltan por defecto):

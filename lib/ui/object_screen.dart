@@ -22,7 +22,8 @@ import 'cards.dart';
 import 'audio.dart';
 import 'comments_ui.dart';
 import 'common.dart';
-import 'diary_screen.dart' show DiaryFields;
+import 'copy_block.dart';
+import 'goals_screen.dart' show GoalFields;
 import 'habit_ui.dart';
 import 'drawing.dart';
 import 'icons.dart';
@@ -206,6 +207,13 @@ class _ObjectScreenState extends State<ObjectScreen> {
         if (wId != null) {
           _store.addBlock(widget.id, BlockKind.widget, data: {'widget': wId});
         }
+      case BlockKind.copy:
+        final b = _store.addBlock(
+          widget.id,
+          BlockKind.copy,
+          data: {'label': '', 'text': ''},
+        );
+        setState(() => _focusBlock = b.id);
       default:
         final b = _store.addBlock(
           widget.id,
@@ -609,6 +617,7 @@ class _ObjectScreenState extends State<ObjectScreen> {
 List<(String, String, IconGlyph)> blockTools() => [
   (BlockKind.text, 'Testo', Ic.notes),
   (BlockKind.checklist, 'Checklist', Ic.checkBoxOutlined),
+  (BlockKind.copy, 'Da copiare', Ic.copy),
   (BlockKind.table, 'Tabella', Ic.tableChartOutlined),
   (BlockKind.image, 'Immagini', Ic.photoLibraryOutlined),
   if (ImagePicker().supportsImageSource(ImageSource.camera))
@@ -847,9 +856,9 @@ class _Properties extends StatelessWidget {
         if (o.kind == Kind.evento) EventFields(store: store, obj: o),
         if (o.kind == Kind.pagamento) PaymentFields(store: store, obj: o),
         if (o.kind == Kind.abitudine) HabitFields(store: store, obj: o),
-        if (o.kind == Kind.diario) DiaryFields(store: store, obj: o),
+        if (o.kind == Kind.obiettivo) GoalFields(store: store, obj: o),
         if (o.kind == Kind.progetto) ProjectFields(store: store, obj: o),
-        if (o.kind != Kind.progetto && o.kind != Kind.diario)
+        if (o.kind != Kind.progetto)
           ProjectRow(store: store, obj: o),
         if (o.kind == Kind.task) ...[
           row(
@@ -1118,6 +1127,11 @@ class _BlockView extends StatelessWidget {
                   ),
                 ),
               ),
+      BlockKind.copy => CopyBlockView(
+        store: store,
+        block: block,
+        autofocus: autofocus,
+      ),
       BlockKind.drawing => DrawingView(block: block),
       BlockKind.audio =>
         block.audio == null
@@ -1688,7 +1702,11 @@ class SyncedTextField extends StatefulWidget {
     this.onComment,
     this.marks = const [],
     this.onMarkTap,
+    this.raw = false,
   });
+
+  /// Código, claves…: sin mayúscula automática ni correcciones.
+  final bool raw;
 
   final bool autofocus;
 
@@ -1799,7 +1817,11 @@ class _SyncedTextFieldState extends State<SyncedTextField> {
         ? TextInputType.text
         : TextInputType.multiline,
     // Primera letra en mayúscula (título, texto, elementos de lista).
-    textCapitalization: TextCapitalization.sentences,
+    textCapitalization: widget.raw
+        ? TextCapitalization.none
+        : TextCapitalization.sentences,
+    autocorrect: !widget.raw,
+    enableSuggestions: !widget.raw,
     textInputAction: widget.onSubmitted != null ? TextInputAction.next : null,
     // Al escribir, la lista se desplaza para que el cursor quede a la vista por
     // encima de la barra de abajo de la nota (76 px, flota sobre la lista);

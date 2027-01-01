@@ -273,58 +273,6 @@ class LocalModel extends ChangeNotifier implements IntentInterpreter {
     return next;
   }
 
-  /// Un resumen breve, en italiano y en segunda persona, de las páginas del
-  /// diario de [digest] (una línea por día). `null` si el modelo no está listo
-  /// o falla.
-  Future<String?> summarizeDiary(String digest) {
-    final next = _queue.then((_) async {
-      final engine = _engine;
-      if (!ready || engine == null || digest.trim().isEmpty) return null;
-      // Lo más reciente si es muy largo: el contexto del modelo es pequeño.
-      final text = digest.length > 6000
-          ? digest.substring(digest.length - 6000)
-          : digest;
-      try {
-        final json = await engine.createStructuredJson(
-          [
-            const LlamaChatMessage.fromText(
-              role: LlamaChatRole.system,
-              text:
-                  'Sei un diario personale. Ricevi le pagine di alcuni giorni '
-                  '(data, umore da 1 a 5 e testo). Scrivi un riassunto breve e '
-                  'gentile in italiano, in seconda persona: come sono andati '
-                  'questi giorni, cosa si ripete, cosa ha fatto stare bene o '
-                  'male. Massimo 5 frasi. Non inventare niente che non ci sia.',
-            ),
-            LlamaChatMessage.fromText(role: LlamaChatRole.user, text: text),
-          ],
-          output: LlamaStructuredOutput.jsonSchema(
-            schema: const {
-              'type': 'object',
-              'properties': {
-                'riassunto': {'type': 'string'},
-              },
-              'required': ['riassunto'],
-            },
-            decoder: (m) => m,
-          ),
-          params: const GenerationParams(maxTokens: 320, temp: 0.3),
-          enableThinking: false,
-        );
-        final r = json['riassunto'];
-        return r is String && r.trim().isNotEmpty ? r.trim() : null;
-      } catch (e) {
-        // ignore: avoid_print
-        print('IA locale (diario): $e');
-        return null;
-      } finally {
-        await _logPerf(engine, 'diario');
-      }
-    });
-    _queue = next.then((_) {}, onError: (_) {});
-    return next;
-  }
-
   /// Deja sin efecto lo que esté pensando o en cola. No corta la generación en
   /// curso (acaba sola en unos segundos): cortarla a medias estropea el prompt
   /// ya procesado y la siguiente petición tendría que volver a leerlo entero

@@ -28,7 +28,7 @@ const homeFilters = <HomeFilter>[
   ('kind:${Kind.pagamento}', 'Pagamenti', Ic.paymentsOutlined),
   ('kind:${Kind.notifica}', 'Notifiche', Ic.bell),
   ('kind:${Kind.abitudine}', 'Abitudini', Ic.habit),
-  ('kind:${Kind.diario}', 'Diario', Ic.diary),
+  ('kind:${Kind.obiettivo}', 'Obiettivi', Ic.goal),
   ('pinned', 'Fissate', Ic.pushPinOutlined),
   ('shared', 'Condivise', Ic.share),
 ];
@@ -56,8 +56,8 @@ bool matchesHomeFilter(Store store, Obj o, String id) => switch (id) {
   'event' => o.kind == Kind.evento,
   'widget' => o.kind == Kind.widget,
   'pinned' => o.pinned,
-  // Las páginas del diario viven en su pestaña (y en su filtro, si se elige).
-  'all' => o.kind != Kind.diario,
+  // Los objetivos viven en su pestaña (y en su filtro, si se elige).
+  'all' => o.kind != Kind.obiettivo,
   'shared' => o.rec['share'] != null,
   _ => true,
 };

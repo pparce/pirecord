@@ -8,20 +8,21 @@
 //   "spaces":     [{"id": "…", "name": "Lavoro"}],
 //   "categories": [{"id": "…", "name": "Idee"}],
 //   "notes": [{
-//     "id": "…", "kind": "nota|lista|task|tabella|immagine|widget|evento|abitudine|diario|…",
+//     "id": "…", "kind": "nota|lista|task|tabella|immagine|widget|evento|abitudine|obiettivo|…",
 //     "title": "…", "space": "<id de spaces>", "category": "<id de categories>",
 //     "pinned": false, "created": "2026-12-12T11:42:00",
 //     // task:   "done", "due": "aaaa-mm-dd", "priority": 1|2
 //     // evento: "start", "end" («aaaa-mm-ddThh:mm» o «aaaa-mm-dd»), "allDay",
 //     //         "repeat": none|daily|weekdays|weekly|monthly|yearly, "until"
 //     // abitudine: "days" [1..7] (1 = lunedì), "log" ["aaaa-mm-dd", …]
-//     // diario: "day" "aaaa-mm-dd", "mood" 1–5
+//     // obiettivo: "deadline" "aaaa-mm-dd", "done", "doneAt", "paused"
 //     // progetto: "ptype", "pstatus" idea|attivo|pausa|fatto, "deadline" "aaaa-mm-dd"
 //     // cualquiera: "project" (id del progetto al que pertenece)
 //     // cualquiera: "remind" «aaaa-mm-ddThh:mm», "remindRepeat"
 //     //         none|daily|weekdays|weekly|days|monthly|yearly, "remindDays" [1..7]
 //     "blocks": [
 //       {"kind": "text", "text": "…"},
+//       {"kind": "copy", "label": "IBAN", "text": "…"},
 //       {"kind": "checklist", "items": [{"text": "pane", "done": false}]},
 //       {"kind": "table", "rows": [["a", "b"], ["1", "2"]]},
 //       {"kind": "image", "image": "<base64>"},

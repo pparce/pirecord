@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../data/diary.dart' show moodFaces, moodLabels;
 import '../data/notes.dart';
+import '../data/projects.dart' show deadlineLabel;
 import '../data/store.dart';
 import 'calendar_screen.dart' show eventSummary;
 import 'audio.dart';
 import 'common.dart';
+import 'copy_block.dart';
 import 'habit_ui.dart';
 import 'drawing.dart';
 import 'icons.dart';
@@ -179,10 +180,12 @@ class ObjCard extends StatelessWidget {
             const SizedBox(height: 10),
             HabitWeekStrip(store: store, obj: obj),
           ],
-          if (obj.kind == Kind.diario && obj.mood != null) ...[
+          if (obj.kind == Kind.obiettivo &&
+              obj.deadline != null &&
+              !obj.done) ...[
             const SizedBox(height: 6),
             Text(
-              '${moodFaces[obj.mood! - 1]} ${moodLabels[obj.mood! - 1]}',
+              deadlineLabel(obj.deadline!),
               style: TextStyle(fontSize: 12, color: C.muted),
             ),
           ],
@@ -304,6 +307,9 @@ class ObjCard extends StatelessWidget {
             ),
           );
         }
+      case BlockKind.copy:
+        if (b.text.trim().isEmpty) return const [];
+        out.add(CopyBlockPreview(store: store, block: b));
       case BlockKind.table:
         out.add(MiniTable(rows: b.rows.take(4).toList(), maxCols: 3));
       case BlockKind.drawing:

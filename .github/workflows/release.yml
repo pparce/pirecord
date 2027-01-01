@@ -15,7 +15,7 @@
 #
 # El README enlaza a releases/latest/download/<fichero>.
 #
-# Número de compilación: 4100 + número de ejecución de este flujo, siempre por
+# Número de compilación: 4200 + número de ejecución de este flujo, siempre por
 # encima de lo publicado antes y de lo compilado a mano, para que Android deje
 # actualizar encima.
 #
@@ -61,7 +61,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUILD_OFFSET: 4100
+  BUILD_OFFSET: 4200
   # La misma con la que se compilan los parches (Shorebird la saca de la release).
   FLUTTER_VERSION: 3.47.9
 

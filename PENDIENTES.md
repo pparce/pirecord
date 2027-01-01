@@ -50,7 +50,7 @@ los resultados de las pruebas y espera el visto bueno.
       **No ejecutes `descargas.dart clave` si falta**: crearía otra distinta, que las apps
       instaladas no aceptan.
 - [ ] En Linux, `chmod 600 ~/.config/pirecord/firma-descargas.key`.
-- [ ] `flutter pub get` y `flutter test`. En el Mac pasan 155 (cuatro se omiten). Si después
+- [ ] `flutter pub get` y `flutter test`. En el Mac pasan 165 (cuatro se omiten). Si después
       `git status` no está limpio, mira qué ha cambiado antes de seguir.
       Las capturas de `test/screens` se hicieron en el Mac: si solo fallan esas por el
       dibujo de las letras, anótalo y sigue; no las regeneres desde aquí.

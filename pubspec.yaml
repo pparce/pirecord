@@ -65,6 +65,8 @@ dependencies:
   http: ^1.7.0
   cunning_document_scanner: ^3.1.0
   image: ^4.13.1
+  # El ZIP que exporta Notion (lib/data/notion.dart).
+  archive: ^4.7.1
   package_info_plus: ^10.2.2
 
 # Solo el motor llama.cpp (GGUF), sin LiteRT-LM: la app pesa menos.

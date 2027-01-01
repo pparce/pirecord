@@ -55,6 +55,7 @@ String _hm(DateTime d) =>
 String occTime(Occurrence o) {
   if (o.isTask) return 'Scadenza';
   if (o.obj.kind == Kind.progetto) return 'Scadenza del progetto';
+  if (o.obj.kind == Kind.obiettivo) return 'Scadenza dell\'obiettivo';
   if (o.allDay) return 'Tutto il giorno';
   if (o.end == o.start) return _hm(o.start);
   final sameDay =

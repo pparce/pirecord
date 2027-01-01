@@ -164,8 +164,8 @@ class TranscribeSection extends StatelessWidget {
             'Download in corso: ${(t.received / 1e6).round()} di '
                 '${t.model.megabytes} MB.',
           SpeechStatus.ready =>
-            'Pronta: ${t.model.name}. I nuovi audio del diario e le nuove '
-                'registrazioni si trascrivono da soli; per gli altri, «Trascrivi».',
+            'Pronta: ${t.model.name}. Le nuove registrazioni '
+                'si trascrivono da soli; per gli altri, «Trascrivi».',
           SpeechStatus.error => t.error ?? 'Errore',
         };
         return Column(

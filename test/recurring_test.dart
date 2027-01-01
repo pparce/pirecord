@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pnote/data/diary.dart';
 import 'package:pnote/data/habits.dart';
 import 'package:pnote/data/notes.dart';
 import 'package:pnote/data/store.dart';
@@ -137,39 +136,6 @@ void main() {
       final h = s.createObj(Kind.abitudine, title: 'Leggere');
       expect(h.habitDays, [1, 2, 3, 4, 5, 6, 7]);
       expect(weekdaysLabel(h.habitDays), 'Ogni giorno');
-    });
-  });
-
-  group('diario', () {
-    test('una página por día, en orden, con resumen', () {
-      final s = Store.memory('a');
-      final d1 = s.diaryFor(DateTime(2026, 12, 12));
-      expect(s.diaryFor(DateTime(2026, 12, 12)).id, d1.id);
-      expect(d1.title, 'Sabato 12 dicembre');
-      s.setMood(d1.id, 2);
-      s.addBlock(d1.id, BlockKind.text, data: {'text': 'Giornata lunga'});
-      final d2 = s.diaryFor(DateTime(2026, 12, 13));
-      s.setMood(d2.id, 5);
-
-      expect([for (final o in s.diaryEntries) o.id], [d2.id, d1.id]);
-      expect(diaryStreak(s, DateTime(2026, 12, 14)), 2);
-      expect(diaryStreak(s, DateTime(2026, 12, 15)), 0);
-
-      final sum = diarySummary(
-        s,
-        DateTime(2026, 12, 7),
-        DateTime(2026, 12, 13),
-      );
-      expect(sum.days, 7);
-      expect(sum.written, 2);
-      expect(sum.averageMood, 3.5);
-      expect(sum.extremes!.$1.id, d2.id);
-      expect(sum.timeline.last.$2, 5);
-
-      expect(
-        s.diaryDigest(DateTime(2026, 12, 1), DateTime(2026, 12, 31)),
-        '2026-12-12 (umore 2/5): Giornata lunga\n2026-12-13 (umore 5/5)',
-      );
     });
   });
 }

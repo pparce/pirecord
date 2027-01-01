@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pnote/app_state.dart';
+import 'package:pnote/data/goals.dart';
 import 'package:pnote/data/notes.dart';
 import 'package:pnote/data/store.dart';
 import 'package:pnote/sync/secure_channel.dart';
@@ -501,6 +502,53 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/escritorio_impostazioni.png'),
     );
+  });
+
+  /// Objetivos de ejemplo; devuelve el primero.
+  Obj demoGoals(Store store) {
+    final now = DateTime.now();
+    DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
+    final run = store.createGoal(
+      'Correre 10 km',
+      deadline: day(40),
+      alertDays: 7,
+    );
+    store.updateBlock(store.blocksOf(run.id).single.id, {
+      'items': [
+        const CheckItem('3 km senza fermarsi', done: true).toJson(),
+        const CheckItem('5 km').toJson(),
+        const CheckItem('Iscriversi alla gara').toJson(),
+      ],
+    });
+    store.addBlock(
+      run.id,
+      BlockKind.copy,
+      data: {'label': 'Codice iscrizione', 'text': 'RUN-2027-0481'},
+    );
+    store.createGoal('Rinnovare il passaporto', deadline: day(-3));
+    final it = store.createGoal('Italiano B2');
+    store.setGoalPaused(it.id, true);
+    final ok = store.createGoal('Ordinare il garage');
+    store.setGoalDone(ok.id, true);
+    return run;
+  }
+
+  testWidgets('obiettivi', (tester) async {
+    final (app, _, _) = await demo();
+    demoGoals(app.store!);
+    await shot(
+      tester,
+      frame(app, const Shell()),
+      'obiettivi',
+      act: () =>
+          tester.tap(find.bySemanticsLabel(RegExp(r'^Obiettivi$')).first),
+    );
+  });
+
+  testWidgets('obiettivo', (tester) async {
+    final (app, _, _) = await demo();
+    final o = demoGoals(app.store!);
+    await shot(tester, frame(app, ObjectScreen(id: o.id)), 'obiettivo');
   });
 
   testWidgets('impostazioni', (tester) async {

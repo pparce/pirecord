@@ -23,7 +23,7 @@ import 'calendar_screen.dart';
 import 'cards.dart';
 import 'comments_ui.dart' show CommentFocus;
 import 'common.dart';
-import 'diary_screen.dart';
+import 'goals_screen.dart';
 import 'drawing.dart';
 import 'home_filters.dart';
 import 'inbox_ui.dart';
@@ -50,7 +50,7 @@ import 'transcribe_ui.dart' show autoTranscribe;
 import 'voice_screen.dart';
 import 'widget_screen.dart';
 
-/// Esqueleto con la barra inferior: Home, Calendario, Diario y el menú, y al
+/// Esqueleto con la barra inferior: Home, Calendario, Obiettivi y el menú, y al
 /// lado la mini barra con «+» y el micrófono.
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -280,7 +280,7 @@ class _ShellState extends State<Shell> {
           () => _go(1),
           selected: _tab == 1,
         ),
-        SideMenuItem(Ic.diary, 'Diario', () => _go(2), selected: _tab == 2),
+        SideMenuItem(Ic.goal, 'Obiettivi', () => _go(2), selected: _tab == 2),
         SideMenuItem(
           Ic.settingsOutlined,
           'Impostazioni',
@@ -295,6 +295,7 @@ class _ShellState extends State<Shell> {
         SideMenuItem(Ic.checklist, 'Lista', () => create(Kind.lista)),
         SideMenuItem(Ic.checkBoxOutlined, 'Task', () => create(Kind.task)),
         SideMenuItem(Ic.project, 'Progetto', () => create(Kind.progetto)),
+        SideMenuItem(Ic.goal, 'Obiettivo', () => create(Kind.obiettivo)),
         SideMenuItem(Ic.eventOutlined, 'Evento', () => create(Kind.evento)),
         SideMenuItem(Ic.bell, 'Notifica', () => create(Kind.notifica)),
         SideMenuItem(Ic.habit, 'Abitudine', () => create(Kind.abitudine)),
@@ -434,7 +435,7 @@ class _ShellState extends State<Shell> {
               day: _calDay,
               spacePicker: _HeaderActions(space: _space),
             ),
-            DiaryPage(space: _space),
+            GoalsPage(space: _space),
             const SettingsScreen(embedded: true),
           ],
         ),
@@ -453,7 +454,7 @@ class _ShellState extends State<Shell> {
               day: _calDay.value,
               space: _space.value,
             ),
-            2 => () => openTodayDiary(context, space: _space.value),
+            2 => () => createGoalFlow(context, space: _space.value),
             _ => () => createObject(
               context,
               space: _space.value,
@@ -544,7 +545,7 @@ class _FloatingBar extends StatelessWidget {
                         Ic.calendarMonthRounded,
                         'Calendario',
                       ),
-                      item(2, Ic.diary, Ic.diary, 'Diario'),
+                      item(2, Ic.goal, Ic.goal, 'Obiettivi'),
                       // Sin punto: el estado de conexión con otros dispositivos se ve en
                       // Impostazioni (un punto aquí parecía algo pendiente).
                       // El menú lateral (Impostazioni está dentro).
@@ -792,6 +793,7 @@ Future<void> createObject(
     (Kind.lista, Ic.checklist, Kind.label(Kind.lista)),
     (Kind.task, Ic.checkBoxOutlined, Kind.label(Kind.task)),
     (Kind.progetto, Ic.project, Kind.label(Kind.progetto)),
+    (Kind.obiettivo, Ic.goal, Kind.label(Kind.obiettivo)),
     (Kind.cartella, Ic.folderOutlined, Kind.label(Kind.cartella)),
     (Kind.evento, Ic.eventOutlined, Kind.label(Kind.evento)),
     (Kind.notifica, Ic.bell, Kind.label(Kind.notifica)),
@@ -945,8 +947,8 @@ Future<void> createKind(
     await openObject(context, o.id);
     return;
   }
-  if (kind == Kind.diario) {
-    await openTodayDiary(context, space: space);
+  if (kind == Kind.obiettivo) {
+    await createGoalFlow(context, space: space);
     return;
   }
   if (kind == Kind.widget) {
