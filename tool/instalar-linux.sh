@@ -52,16 +52,38 @@ rm -rf "$DEST"
 mv "$DEST.new" "$DEST"
 
 # 4. Lanzador, icono y comando «pirecord».
-mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons"
+# El icono, en el tema «hicolor» y por su nombre: ahí lo buscan los lanzadores y las
+# barras (por el app_id de la ventana). Es precord.svg con esquinas redondas y, de reserva, el PNG.
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" \
+  "$ICONS/hicolor/scalable/apps" "$ICONS/hicolor/512x512/apps"
 ln -sf "$DEST/pirecord" "$HOME/.local/bin/pirecord"
-cp "$DEST/data/flutter_assets/assets/icon/splash.png" "$HOME/.local/share/icons/$APP_ID.png"
+cp "$DEST/data/flutter_assets/assets/icon/splash.png" "$ICONS/hicolor/512x512/apps/$APP_ID.png"
+cat > "$ICONS/hicolor/scalable/apps/$APP_ID.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="228" fill="#0F1013"/>
+  <g transform="translate(512 512) scale(5.4) translate(-50 -25)">
+    <g fill="none" stroke="#F2F3F5" stroke-width="10.24" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0 H97 L72 29 L100 50"/>
+      <path d="M17 0 V50"/>
+      <path d="M38 0 V28 Q38 38 47 43 L59 50"/>
+    </g>
+  </g>
+</svg>
+SVG
+rm -f "$HOME/.local/share/icons/$APP_ID.png" # donde lo dejaba este script antes
+# Que lo vean sin reiniciar: una caché vieja taparía el icono nuevo.
+touch "$ICONS/hicolor"
+if [ -f "$ICONS/hicolor/icon-theme.cache" ]; then
+  gtk-update-icon-cache -qtf "$ICONS/hicolor" 2>/dev/null || rm -f "$ICONS/hicolor/icon-theme.cache"
+fi
 cat > "$HOME/.local/share/applications/$APP_ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Pirecord
 Comment=Note, liste e promemoria
 Exec=$DEST/pirecord
-Icon=$HOME/.local/share/icons/$APP_ID.png
+Icon=$APP_ID
 Terminal=false
 Categories=Office;Utility;
 StartupWMClass=$APP_ID
