@@ -5,6 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pnote/data/linux_data_dir_io.dart';
 import 'package:pnote/updates/release_installer.dart';
 import 'package:pnote/updates/release_manifest.dart';
 import 'package:pnote/updates/release_service.dart';
@@ -166,6 +167,45 @@ void main() {
       final f = await pack('pirecord');
       await LinuxInstaller(executable: exe.path, relaunch: false).install(f);
       expect(exe.readAsStringSync(), 'nuevo');
+    });
+
+    test(
+      'con datos dentro de la carpeta no actualiza: no se pierden',
+      () async {
+        final vault = File('${tmp.path}/app/pnote/vault.bin')
+          ..createSync(recursive: true)
+          ..writeAsStringSync('notas');
+        final f = await pack('pirecord');
+        await expectLater(
+          LinuxInstaller(executable: exe.path, relaunch: false).install(f),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(vault.readAsStringSync(), 'notas');
+        expect(exe.readAsStringSync(), 'viejo');
+      },
+    );
+
+    test('al arrancar, los datos salen de la carpeta de la app', () async {
+      void put(String path, String text) => File('${tmp.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+      String read(String path) => File('${tmp.path}/$path').readAsStringSync();
+      for (final f in ['pirecord/pirecord', 'pirecord/lib/a.so']) {
+        put(f, 'app');
+      }
+      put('pirecord/pnote/vault.bin', 'notas');
+      put('pirecord/shared_preferences.json', '{}');
+      await moveDataOut(tmp);
+      expect(read('app.pnote.pnote/pnote/vault.bin'), 'notas');
+      expect(read('app.pnote.pnote/shared_preferences.json'), '{}');
+      expect(read('pirecord/lib/a.so'), 'app');
+      expect(await strayData(Directory('${tmp.path}/pirecord')), isEmpty);
+
+      // Lo que ya estaba en su sitio manda, y lo otro no se borra.
+      put('pirecord/pnote/vault.bin', 'otras');
+      await moveDataOut(tmp);
+      expect(read('app.pnote.pnote/pnote/vault.bin'), 'notas');
+      expect(read('app.pnote.pnote/anterior/pnote/vault.bin'), 'otras');
     });
 
     test('un paquete que no es la app deja la que había', () async {

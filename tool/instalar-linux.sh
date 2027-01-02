@@ -40,10 +40,35 @@ if command -v pacman >/dev/null; then
 fi
 
 # 3. La app, sustituyendo la anterior (cerrada antes).
-pkill -x pirecord 2>/dev/null && sleep 1 || true
+pkill -x pirecord 2>/dev/null || true
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  pgrep -x pirecord >/dev/null 2>&1 || break
+  sleep 1
+done
+if pgrep -x pirecord >/dev/null 2>&1; then
+  echo "Pirecord sigue abierta: ciérrala y repite." >&2
+  exit 1
+fi
 rm -rf "$DEST.new"
 mkdir -p "$DEST.new"
 tar -xzf "$tmp/$FILE" -C "$DEST.new" --strip-components=1
+# Los datos, fuera de la carpeta de la app: hasta la 4204 se guardaban dentro, y al
+# sustituirla se perdían. Con $DATA creada, la app usa siempre esa.
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID"
+mkdir -p "$DATA"
+if [ -d "$DEST" ]; then
+  while IFS= read -r -d '' item; do
+    name=$(basename "$item")
+    target="$DATA/$name"
+    if [ -e "$target" ]; then
+      mkdir -p "$DATA/anterior"
+      target="$DATA/anterior/$name.$(date +%s)"
+    fi
+    mv "$item" "$target"
+    echo "Datos conservados: $target"
+  done < <(find "$DEST" -mindepth 1 -maxdepth 1 \
+    ! -name pirecord ! -name lib ! -name data -print0)
+fi
 rm -rf "$DEST"
 mv "$DEST.new" "$DEST"
 

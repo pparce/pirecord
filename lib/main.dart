@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_state.dart';
+import 'data/linux_data_dir.dart';
 import 'ui/lock_screens.dart';
 import 'ui/scope.dart';
 import 'ui/shell.dart';
@@ -13,6 +14,8 @@ import 'ui/update_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Antes de leer nada del disco: decide dónde están los datos.
+  await prepareLinuxDataDir();
   // El tema elegido, antes de pintar nada.
   await AppTheme.load();
   SystemChrome.setSystemUIOverlayStyle(

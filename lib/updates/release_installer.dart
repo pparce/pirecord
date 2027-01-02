@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../data/linux_data_dir_io.dart' show strayData;
+
 /// Instala una versión completa encima de la que corre. Cada sistema a su manera.
 abstract interface class ReleaseInstaller {
   /// La descarga la hace el propio sistema de actualización (Sparkle, en macOS): se
@@ -76,6 +78,12 @@ class LinuxInstaller implements ReleaseInstaller {
     final name = exe.uri.pathSegments.last;
     final next = Directory('${dir.path}.new');
     final old = Directory('${dir.path}.old');
+    // La carpeta se sustituye entera: con datos dentro (main los saca al arrancar),
+    // mejor no actualizar que perderlos.
+    final stray = await strayData(dir);
+    if (stray.isNotEmpty) {
+      throw FileSystemException('Hay datos en la carpeta de la app', dir.path);
+    }
     if (await next.exists()) await next.delete(recursive: true);
     if (await old.exists()) await old.delete(recursive: true);
     await next.create();
