@@ -10,6 +10,7 @@ import 'ui/scope.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
 import 'ui/themes.dart';
+import 'ui/unlock_password.dart';
 import 'ui/update_ui.dart';
 
 Future<void> main() async {
@@ -25,6 +26,7 @@ Future<void> main() async {
       systemNavigationBarColor: Colors.black,
     ),
   );
+  UnlockPassword.install();
   runApp(NoteApp(state: AppState()..boot()));
 }
 
@@ -68,6 +70,7 @@ class _NoteAppState extends State<NoteApp> {
       state: widget.state,
       child: MaterialApp(
         title: 'Pirecord',
+        navigatorKey: UnlockPassword.navigator,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         // En pantalla ancha (escritorio, tableta) los avisos no ocupan todo el

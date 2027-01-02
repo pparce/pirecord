@@ -10,6 +10,7 @@ import 'icons.dart';
 import 'scope.dart';
 import 'shell.dart' show askText;
 import 'theme.dart';
+import 'unlock_password.dart';
 
 /// Notas protegidas: se abren solo con la huella, la cara o el PIN del sistema
 /// (o la contraseña de este dispositivo, si la app tiene una). Lo está una nota
@@ -109,8 +110,18 @@ abstract final class NoteLock {
       // Sin huella (cancelada o fallida): la contraseña, si la hay.
       if (app.deviceLock || !context.mounted) return false;
     } else if (app.deviceLock) {
-      // Ni huella ni contraseña aquí (otro dispositivo sin bloqueo): no hay con
-      // qué pedir nada.
+      // Un ordenador sin huella (Linux): se crea ahora su contraseña, y hasta
+      // entonces lo protegido no se abre.
+      if (await DeviceAuth.needsPassword()) {
+        return context.mounted &&
+            await UnlockPassword.create(
+              context,
+              why:
+                  'Le note protette chiedono un\'impronta, e questo computer '
+                  'non ce l\'ha: crea una password per aprirle. Vale solo qui.',
+            );
+      }
+      // Un móvil sin bloqueo de pantalla: no hay con qué pedir nada.
       return true;
     }
     if (!context.mounted) return false;
@@ -161,6 +172,9 @@ abstract final class NoteLock {
   static Future<bool> _canLockOrSay(BuildContext context) async {
     final m = ScaffoldMessenger.of(context);
     if (await canLock(context)) return true;
+    if (await DeviceAuth.needsPassword()) {
+      return context.mounted && await UnlockPassword.create(context);
+    }
     _say(
       m,
       'Per proteggere serve un blocco sul dispositivo '

@@ -25,6 +25,7 @@ import 'package:pnote/ui/voice_screen.dart';
 import 'package:pnote/ui/shell.dart';
 import 'package:pnote/ui/side_menu.dart';
 import 'package:pnote/ui/theme.dart';
+import 'package:pnote/ui/unlock_password.dart';
 import 'package:pnote/ui/widget_screen.dart';
 
 Future<void> loadFonts() async {
@@ -559,6 +560,22 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/escritorio_fantasma.png'),
+    );
+  });
+
+  testWidgets('escritorio_password_sblocco', (tester) async {
+    final (app, _, _) = await demo(hub: false);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding.zero;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(frame(app, const Shell()));
+    await tester.pump(const Duration(milliseconds: 600));
+    unawaited(UnlockPassword.create(tester.element(find.byType(HomePage))));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/escritorio_password_sblocco.png'),
     );
   });
 

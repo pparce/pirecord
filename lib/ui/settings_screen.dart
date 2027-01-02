@@ -28,6 +28,7 @@ import 'shell.dart';
 import 'theme.dart';
 import 'themes.dart';
 import 'update_ui.dart';
+import 'unlock_password.dart';
 
 /// Huella corta de una clave pública, para comparar a ojo en las dos pantallas.
 Future<String> keyFingerprint(String publicKeyB64) async {
@@ -1424,6 +1425,7 @@ class _SecuritySection extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         if (AppState.isHub || vault?.mode == VaultMode.device) ...[
+          if (!AppState.isHub) const _UnlockPasswordButton(),
           const _AuthIntervalPicker(),
           const SizedBox(height: 12),
         ],
@@ -1453,6 +1455,62 @@ class _SecuritySection extends StatelessWidget {
                   )
                 : const SizedBox.shrink(),
           ),
+      ],
+    );
+  }
+}
+
+/// En un ordenador sin huella (Linux): crear o cambiar la contraseña de desbloqueo.
+class _UnlockPasswordButton extends StatefulWidget {
+  const _UnlockPasswordButton();
+
+  @override
+  State<_UnlockPasswordButton> createState() => _UnlockPasswordButtonState();
+}
+
+class _UnlockPasswordButtonState extends State<_UnlockPasswordButton> {
+  bool _needed = false;
+  bool _has = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final needed = await DeviceAuth.needsPassword();
+    final has = await DeviceAuth.hasPassword();
+    if (!mounted) return;
+    setState(() {
+      _needed = needed;
+      _has = has;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_needed) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!_has)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              'Questo computer non ha impronta: senza una password, chiunque lo '
+              'usi può aprire l\'app.',
+              style: TextStyle(fontSize: 13, color: C.danger, height: 1.45),
+            ),
+          ),
+        WideButton(
+          _has ? 'Cambia la password di sblocco' : 'Crea una password di sblocco',
+          primary: !_has,
+          onTap: () async {
+            if (await UnlockPassword.create(context)) await _load();
+          },
+        ),
+        const SizedBox(height: 12),
       ],
     );
   }

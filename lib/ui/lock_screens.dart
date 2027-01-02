@@ -226,9 +226,14 @@ class _UnlockScreenState extends State<UnlockScreen> {
         title: 'Note bloccate',
         subtitle: AppState.isHub
             ? 'Sblocca con impronta, volto o PIN del telefono.'
-            : 'Sblocca con Touch ID o la password del computer.',
+            : 'Sblocca con impronta o password di questo computer.',
         children: [
           WideButton('Sblocca', onTap: () => context.app.unlockWithDevice()),
+          // Contraseña olvidada: la única salida es volver a enlazarlo.
+          if (!AppState.isHub) ...[
+            const SizedBox(height: 10),
+            const _ResetButton(),
+          ],
         ],
       );
     }
@@ -267,33 +272,41 @@ class ErrorScreen extends StatelessWidget {
     children: [
       WideButton('Riprova', onTap: () => context.app.boot()),
       const SizedBox(height: 10),
-      WideButton(
-        'Azzera questo dispositivo',
-        primary: false,
-        onTap: () async {
-          final ok = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Azzerare?'),
-              content: const Text(
-                'Si cancellano le note salvate su questo dispositivo. Quelle già '
-                'sincronizzate con il telefono restano lì.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Annulla'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text('Azzera', style: TextStyle(color: C.danger)),
-                ),
-              ],
-            ),
-          );
-          if (ok == true && context.mounted) await context.app.wipe();
-        },
-      ),
+      const _ResetButton(),
     ],
+  );
+}
+
+/// Borrar lo de este dispositivo y empezar de cero (volver a enlazarlo).
+class _ResetButton extends StatelessWidget {
+  const _ResetButton();
+
+  @override
+  Widget build(BuildContext context) => WideButton(
+    'Azzera questo dispositivo',
+    primary: false,
+    onTap: () async {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Azzerare?'),
+          content: const Text(
+            'Si cancellano le note salvate su questo dispositivo. Quelle già '
+            'sincronizzate con il telefono restano lì.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text('Azzera', style: TextStyle(color: C.danger)),
+            ),
+          ],
+        ),
+      );
+      if (ok == true && context.mounted) await context.app.wipe();
+    },
   );
 }

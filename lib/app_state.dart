@@ -241,6 +241,7 @@ class AppState extends ChangeNotifier {
     sync = null;
     store = null;
     await Vault.wipe(_blobs);
+    if (!kIsWeb) await DeviceAuth.clearPassword();
     phase = Phase.loading;
     notifyListeners();
     await boot();

@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -16,6 +20,7 @@ class DeviceAuth {
   );
   static const _lastKey = 'auth.last';
   static const _everyKey = 'auth.every';
+  static const _passwordKey = 'auth.password';
 
   /// Las opciones de Ajustes (cero = cada vez que se abre).
   static const choices = [
@@ -73,32 +78,103 @@ class DeviceAuth {
   static Future<bool> confirm(String reason) async =>
       !await available() || await authenticate(reason);
 
-  static Future<bool> available() async {
+  /// Si hay con qué pedir algo: el bloqueo del sistema o, en un ordenador que no lo
+  /// tiene, la contraseña de desbloqueo.
+  static Future<bool> available() async =>
+      await _system() || await hasPassword();
+
+  static Future<bool> _system() async {
     if (kIsWeb) return false;
     try {
       return await _auth.isDeviceSupported();
     } on Object {
-      // En Linux no hay local_auth (MissingPluginException): como un equipo sin
-      // bloqueo configurado.
+      // En Linux no hay local_auth (MissingPluginException).
       return false;
     }
   }
 
+  // ------------------------------------------------ contraseña de desbloqueo
+
+  /// Pregunta la contraseña (la interfaz la pone `UnlockPassword.install`).
+  static Future<bool> Function(String reason)? askPassword;
+
+  static bool get _desktop =>
+      !kIsWeb &&
+      const {
+        TargetPlatform.linux,
+        TargetPlatform.windows,
+        TargetPlatform.macOS,
+      }.contains(defaultTargetPlatform);
+
+  /// Un ordenador sin huella ni nada parecido: ahí se protege con contraseña.
+  static Future<bool> needsPassword() async => _desktop && !await _system();
+
+  static Future<bool> hasPassword() async =>
+      _desktop && await _read(_passwordKey) != null;
+
+  /// Coste de la derivada (las pruebas lo bajan).
+  @visibleForTesting
+  static int iterations = 210000;
+
+  /// Solo se guarda su derivada (PBKDF2), en el llavero del sistema.
+  static Future<void> setPassword(String password) async {
+    final rng = Random.secure();
+    final salt = List.generate(16, (_) => rng.nextInt(256));
+    final hash = await _derive(password, salt, iterations);
+    await _store.write(
+      key: _passwordKey,
+      value: '$iterations:${base64Encode(salt)}:${base64Encode(hash)}',
+    );
+    await _stamp();
+  }
+
+  static Future<bool> checkPassword(String password) async {
+    final saved = (await _read(_passwordKey))?.split(':');
+    if (saved == null || saved.length != 3) return false;
+    final hash = await _derive(
+      password,
+      base64Decode(saved[1]),
+      int.parse(saved[0]),
+    );
+    final want = base64Decode(saved[2]);
+    var diff = hash.length ^ want.length;
+    for (var i = 0; i < hash.length && i < want.length; i++) {
+      diff |= hash[i] ^ want[i];
+    }
+    return diff == 0;
+  }
+
+  /// Al restablecer el dispositivo.
+  static Future<void> clearPassword() => _store.delete(key: _passwordKey);
+
+  static Future<List<int>> _derive(
+    String password,
+    List<int> salt,
+    int iterations,
+  ) async => (await Pbkdf2(
+    macAlgorithm: Hmac.sha256(),
+    iterations: iterations,
+    bits: 256,
+  ).deriveKeyFromPassword(password: password, nonce: salt)).extractBytes();
+
+  static Future<void> _stamp() =>
+      _store.write(key: _lastKey, value: DateTime.now().toIso8601String());
+
   /// Siempre con huella: `true` solo si la persona se ha autenticado. Si el dispositivo no tiene ningún
   /// bloqueo configurado, devuelve `false`: no hay aprobación posible sin él.
   static Future<bool> authenticate(String reason) async {
-    if (!await available()) return false;
+    if (!await _system()) {
+      if (!await hasPassword()) return false;
+      final ok = await askPassword?.call(reason) ?? false;
+      if (ok) await _stamp();
+      return ok;
+    }
     try {
       final ok = await _auth.authenticate(
         localizedReason: reason,
         persistAcrossBackgrounding: true,
       );
-      if (ok) {
-        await _store.write(
-          key: _lastKey,
-          value: DateTime.now().toIso8601String(),
-        );
-      }
+      if (ok) await _stamp();
       return ok;
     } on Object {
       return false;
