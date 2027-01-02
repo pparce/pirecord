@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Releases y parches de Shorebird para Android y macOS, compilados en este Mac.
 #
-#   tool/publicar.sh parche            parche (código Dart) a Android y macOS
+#   tool/publicar.sh parche [android|macos]
+#                                      parche (código Dart) a los dos, o solo a uno
 #   tool/publicar.sh release <build>   release completa nueva (código nativo, plugins…)
 #   tool/publicar.sh linux <build>     paquete de Linux (en un Linux x64)
 #   tool/publicar.sh windows <build>   instalador de Windows (en Windows, desde Git Bash)
@@ -17,6 +18,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 FLUTTER_VERSION=3.47.9
 what=${1:-}
+if [ "$what" = parche ]; then
+  case "${2:-}" in
+    '' | android | macos) ;;
+    *) echo "Parche: android, macos o nada (los dos)." >&2; exit 2 ;;
+  esac
+fi
 if [ "$what" = descargas ]; then
   exec dart run tool/descargas.dart publicar "${2:?Falta el número de build}" "${3:-build/publicar}"
 fi
@@ -63,10 +70,15 @@ flutter pub get >/dev/null
 
 case "$what" in
   parche)
-    shorebird patch android --release-version latest --track stable \
-      --allow-asset-diffs --no-confirm -- --target-platform=android-arm64
-    shorebird patch macos --release-version latest --track stable \
-      --allow-asset-diffs --no-confirm
+    only=${2:-}
+    if [ "$only" != macos ]; then
+      shorebird patch android --release-version latest --track stable \
+        --allow-asset-diffs --no-confirm -- --target-platform=android-arm64
+    fi
+    if [ "$only" != android ]; then
+      shorebird patch macos --release-version latest --track stable \
+        --allow-asset-diffs --no-confirm
+    fi
     ;;
   release)
     build=${2:?Falta el número de build (por encima del último)}
@@ -86,7 +98,7 @@ case "$what" in
     echo "APK y DMG en $out. Pruébalos y publícalos: tool/publicar.sh descargas $build"
     ;;
   *)
-    echo "Uso: tool/publicar.sh parche | release|linux|windows <build> | descargas <build> [carpeta]" >&2
+    echo "Uso: tool/publicar.sh parche [android|macos] | release|linux|windows <build> | descargas <build> [carpeta]" >&2
     exit 2
     ;;
 esac
