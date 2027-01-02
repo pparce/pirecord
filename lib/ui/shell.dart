@@ -388,6 +388,10 @@ class _ShellState extends State<Shell> {
                                 key: const ValueKey(DetailPane.settings),
                                 onClose: pane.close,
                               ),
+                              DetailPane.filters => HomeFiltersScreen(
+                                key: const ValueKey(DetailPane.filters),
+                                onClose: pane.close,
+                              ),
                               DetailPane.newWidget => WidgetEditorScreen(
                                 key: const ValueKey(DetailPane.newWidget),
                                 onClose: pane.close,
@@ -731,6 +735,9 @@ class DetailPane extends ValueNotifier<String?> {
   /// Y un widget nuevo (el editor, sin id todavía).
   static const newWidget = ':new-widget';
 
+  /// Y los filtros de Home (cuáles se ven, su orden y las categorías).
+  static const filters = ':filters';
+
   /// La ventana: el 62 % del ancho, entre 720 y 1000 px, y hasta 1000 de alto.
   static const widthFactor = 0.62;
   static const minCardWidth = 720.0;
@@ -750,6 +757,19 @@ class DetailPane extends ValueNotifier<String?> {
   }
 
   void close() => value = null;
+}
+
+/// Gestionar los filtros de Home: en pantalla ancha, en la ventana centrada,
+/// como Impostazioni. Desde una carpeta abierta (que ya es una ventana con su
+/// propia navegación) se queda dentro de ella.
+void openHomeFilters(BuildContext context) {
+  final nav = Navigator.of(context);
+  final pane = DetailPane.instance;
+  if (pane.wide && nav == Navigator.of(context, rootNavigator: true)) {
+    pane.value = DetailPane.filters;
+    return;
+  }
+  nav.push(MaterialPageRoute(builder: (_) => const HomeFiltersScreen()));
 }
 
 Future<void> openObject(BuildContext context, String id) async {
@@ -2480,9 +2500,7 @@ class _FilterBarState extends State<_FilterBar> {
           child: Pill(
             '',
             icon: Ic.tune,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const HomeFiltersScreen()),
-            ),
+            onTap: () => openHomeFilters(context),
           ),
         ),
         // Mientras se arrastra, la pastilla flota un poco más grande.

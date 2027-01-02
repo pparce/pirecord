@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pnote/data/notes.dart';
+import 'package:pnote/ui/home_filters.dart';
 import 'package:pnote/ui/object_screen.dart';
 import 'package:pnote/ui/settings_screen.dart';
 import 'package:pnote/ui/shell.dart';
@@ -271,6 +272,42 @@ void main() {
     await back(tester);
     await tester.pumpAndSettle();
     expect(settings, findsNothing);
+    expect(exits, 0);
+  });
+
+  testWidgets('escritorio: los filtros de Home se abren en la ventana', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final (app, _, _) = await demo();
+    await tester.pumpWidget(frame(app, const Shell()));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final page = find.byType(HomeFiltersScreen);
+    await tester.tap(find.byTooltip('Gestisci i filtri'));
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    final card = tester.getRect(page);
+    expect(card.center.dx, closeTo(700, 1));
+    expect(card.width, lessThan(1400 - 40));
+    expect(card.height, lessThan(900));
+    await tester.tap(find.byTooltip('Chiudi'));
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+
+    // Atrás y pulsar fuera también la cierran.
+    await tester.tap(find.byTooltip('Gestisci i filtri'));
+    await tester.pumpAndSettle();
+    await back(tester);
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+    await tester.tap(find.byTooltip('Gestisci i filtri'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 450));
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
     expect(exits, 0);
   });
 

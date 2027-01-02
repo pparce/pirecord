@@ -504,6 +504,23 @@ void main() {
     );
   });
 
+  testWidgets('escritorio_filtri', (tester) async {
+    final (app, _, _) = await demo(hub: false);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding.zero;
+    addTearDown(tester.view.reset);
+    addTearDown(DetailPane.instance.close);
+    await tester.pumpWidget(frame(app, const Shell()));
+    await tester.pump(const Duration(milliseconds: 600));
+    DetailPane.instance.value = DetailPane.filters;
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/escritorio_filtri.png'),
+    );
+  });
+
   /// Objetivos de ejemplo; devuelve el primero.
   Obj demoGoals(Store store) {
     final now = DateTime.now();

@@ -73,7 +73,10 @@ Set<String> hiddenHomeFilters(Store store) =>
 
 /// Gestionar los filtros de Home: cuáles se ven, en qué orden, y las categorías.
 class HomeFiltersScreen extends StatelessWidget {
-  const HomeFiltersScreen({super.key});
+  const HomeFiltersScreen({super.key, this.onClose});
+
+  /// En la ventana centrada (pantalla ancha): cerrarla.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +85,13 @@ class HomeFiltersScreen extends StatelessWidget {
       backgroundColor: C.bg,
       appBar: AppBar(
         backgroundColor: C.bg,
+        leading: onClose == null
+            ? null
+            : IconButton(
+                tooltip: 'Chiudi',
+                icon: Ico(Ic.close, size: 20, color: C.text2),
+                onPressed: onClose,
+              ),
         title: const Text('Filtri della Home', style: TextStyle(fontSize: 17)),
       ),
       body: ListenableBuilder(
