@@ -13,6 +13,7 @@ import 'data/notes.dart';
 import 'data/record.dart';
 import 'data/store.dart';
 import 'mcp/mcp_controller.dart';
+import 'notify/ghost_alerts.dart';
 import 'notify/notifications.dart';
 import 'notify/reminders.dart';
 import 'voice/transcriber.dart';
@@ -64,6 +65,9 @@ class AppState extends ChangeNotifier {
 
   /// Los avisos de las notas: programados en el sistema y dentro de la app.
   final reminders = ReminderService();
+
+  /// Las notas fantasma que llegan de otro dispositivo.
+  final ghostAlerts = GhostAlerts();
 
   /// Transcripción de audios con TinyASR o Whisper (modelo por dispositivo).
   final transcriber = Transcriber();
@@ -216,6 +220,7 @@ class AppState extends ChangeNotifier {
     await mcp.detach();
     backup.detach();
     reminders.detach(); // lo programado en el sistema sigue saliendo
+    ghostAlerts.detach();
     await store?.flush();
     await sync?.stop();
     sync?.dispose();
@@ -230,6 +235,7 @@ class AppState extends ChangeNotifier {
   Future<void> wipe() async {
     await mcp.detach();
     reminders.detach();
+    ghostAlerts.detach();
     await reminders.cancelAll();
     await sync?.stop();
     sync = null;
@@ -259,6 +265,7 @@ class AppState extends ChangeNotifier {
     );
     reminders.inbox.mine = () => {sv.person.id, s.nodeId};
     reminders.attach(s);
+    ghostAlerts.attach(s);
     await sv.useRelay(relayUrlOf(s));
     await sv.start();
   }

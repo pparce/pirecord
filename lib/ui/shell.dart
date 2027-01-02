@@ -16,6 +16,7 @@ import '../data/notes.dart';
 import '../data/payments.dart';
 import '../data/record.dart';
 import '../data/store.dart';
+import '../notify/ghost_alerts.dart';
 import '../notify/notifications.dart';
 import '../sync/sync_service.dart';
 import 'audio.dart';
@@ -25,6 +26,7 @@ import 'comments_ui.dart' show CommentFocus;
 import 'common.dart';
 import 'goals_screen.dart';
 import 'drawing.dart';
+import 'ghost_ui.dart';
 import 'home_filters.dart';
 import 'inbox_ui.dart';
 import 'icons.dart';
@@ -171,6 +173,12 @@ class _ShellState extends State<Shell> {
     final payload = Notifications.tapped.value;
     if (payload == null || !mounted) return;
     Notifications.tapped.value = null;
+    if (payload.startsWith(GhostAlerts.payload)) {
+      unawaited(
+        showGhost(context, payload.substring(GhostAlerts.payload.length)),
+      );
+      return;
+    }
     // «nota#comentario»: un comentario; se abre la nota en él.
     final [id, ...rest] = payload.split('#');
     context.app.reminders.inbox.readNote(id);
@@ -810,6 +818,7 @@ Future<void> createObject(
     (Kind.nota, Ic.notes, Kind.label(Kind.nota)),
     // Compartir es cosa del móvil principal.
     if (AppState.isHub) ('condivisa', Ic.qr, 'Condivisa'),
+    ('fantasma', Ic.ghost, 'Fantasma'),
     (Kind.lista, Ic.checklist, Kind.label(Kind.lista)),
     (Kind.task, Ic.checkBoxOutlined, Kind.label(Kind.task)),
     (Kind.progetto, Ic.project, Kind.label(Kind.progetto)),
@@ -954,6 +963,10 @@ Future<void> createKind(
     );
     if (name == null || name.trim().isEmpty) return;
     store.createObj(Kind.cartella, title: name.trim(), space: space);
+    return;
+  }
+  if (kind == 'fantasma') {
+    await composeGhost(context);
     return;
   }
   if (kind == 'condivisa') {
@@ -1558,6 +1571,8 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
+                if (folder == null && !_selecting)
+                  const SliverToBoxAdapter(child: GhostStrip()),
                 // Sin notas: el aviso, centrado en lo que queda de pantalla.
                 if (items.isEmpty)
                   SliverFillRemaining(

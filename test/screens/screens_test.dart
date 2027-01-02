@@ -3,6 +3,7 @@
 @Tags(['screens'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,11 +11,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pnote/app_state.dart';
+import 'package:pnote/data/ghosts.dart';
 import 'package:pnote/data/goals.dart';
 import 'package:pnote/data/notes.dart';
 import 'package:pnote/data/store.dart';
 import 'package:pnote/sync/secure_channel.dart';
 import 'package:pnote/sync/sync_service.dart';
+import 'package:pnote/ui/ghost_ui.dart';
 import 'package:pnote/ui/object_screen.dart';
 import 'package:pnote/ui/scope.dart';
 import 'package:pnote/ui/settings_screen.dart';
@@ -518,6 +521,44 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/escritorio_filtri.png'),
+    );
+  });
+
+  void demoGhosts(Store store) {
+    final me = store.sendGhostText('IT60 X054 2811 1010', device: 'Telefono');
+    store.put(me, {'at': 1});
+    final other = store.sendGhostText(
+      'https://github.com/flutter/flutter/releases',
+      device: 'PC Linux',
+    );
+    store.put(other, {'from': 'pc'});
+  }
+
+  testWidgets('fantasma', (tester) async {
+    final (app, _, _) = await demo();
+    demoGhosts(app.store!);
+    await tester.pumpWidget(frame(app, const Shell()));
+    await tester.pump(const Duration(milliseconds: 600));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/fantasma.png'),
+    );
+  });
+
+  testWidgets('escritorio_fantasma', (tester) async {
+    final (app, _, _) = await demo(hub: false);
+    demoGhosts(app.store!);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding.zero;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(frame(app, const Shell()));
+    await tester.pump(const Duration(milliseconds: 600));
+    unawaited(composeGhost(tester.element(find.byType(GhostStrip))));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/escritorio_fantasma.png'),
     );
   });
 

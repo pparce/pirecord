@@ -18,6 +18,10 @@ abstract final class Ic {
   static const shieldUser = HugeIcons.strokeRoundedShieldUser;
   static const key = HugeIcons.strokeRoundedKey01;
   static const copy = HugeIcons.strokeRoundedCopy01;
+  static const ghost = HugeIcons.strokeRoundedGhost;
+  static const paste = HugeIcons.strokeRoundedClipboardPaste;
+  static const attach = HugeIcons.strokeRoundedAttachment01;
+  static const downloadFile = HugeIcons.strokeRoundedFileDownload;
   static const qr = HugeIcons.strokeRoundedQrCode;
   static const drawing = HugeIcons.strokeRoundedPencil;
   static const eraser = HugeIcons.strokeRoundedEraser;
